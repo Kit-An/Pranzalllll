@@ -2,44 +2,153 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Project Moonshot - Mission 5: Extracting Moon, Whole Stars & Nebula</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #030610; font-family: 'Segoe UI', system-ui, sans-serif; }
-    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #030610; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
+    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
     /* HUD */
-    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; z-index: 10; }
+    #hud { position: absolute; top: 16px; left: 16px; right: 16px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; z-index: 10; }
     .badge { display: inline-block; padding: 5px 12px; background: rgba(168, 85, 247, 0.22); border: 1px solid #c084fc; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #e9d5ff; margin-bottom: 8px; }
     .mission-title { font-size: 22px; font-weight: 800; }
     .mission-desc { font-size: 13px; color: #cbd5e1; margin-top: 4px; max-width: 430px; line-height: 1.45; }
 
     /* Navigation Bar */
-    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; flex-wrap: wrap; }
-    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    #nav-bar { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; z-index: 25; flex-wrap: wrap; max-width: 420px; justify-content: flex-end; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
     .nav-link.active, .nav-link:hover { background: #0284c7; color: #fff; border-color: #38bdf8; }
 
     /* Space Order Checklist Panel */
-    #telemetry-panel { position: absolute; top: 130px; left: 20px; width: 290px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 14px; padding: 12px 15px; z-index: 15; backdrop-filter: blur(10px); color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.6); }
+    #telemetry-panel { position: absolute; top: 126px; left: 16px; width: 290px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 14px; padding: 12px 15px; z-index: 15; backdrop-filter: blur(10px); color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.6); pointer-events: none; }
     .panel-header { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: #c084fc; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; }
-    .tel-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; margin-bottom: 7px; color: #e2e8f0; }
-    .tel-row span.val { color: #fef08a; font-size: 11.5px; }
-    .tel-row span.done { color: #34d399; font-weight: 800; }
+    .tel-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; margin-bottom: 7px; color: #e2e8f0; gap: 8px; }
+    .tel-row span.val { color: #fef08a; font-size: 11.5px; text-align: right; }
+    .tel-row span.done { color: #34d399; font-weight: 800; text-align: right; }
 
     /* Toast Notification */
-    #capture-toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: rgba(124, 58, 237, 0.95); border: 1px solid #d8b4fe; color: #fff; padding: 10px 24px; border-radius: 30px; font-size: 13.5px; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,0.7); display: none; z-index: 25; pointer-events: none; }
+    #capture-toast { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); background: rgba(124, 58, 237, 0.95); border: 1px solid #d8b4fe; color: #fff; padding: 10px 20px; border-radius: 30px; font-size: 13px; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,0.7); display: none; z-index: 25; pointer-events: none; max-width: 92vw; text-align: center; }
+
+    /* Virtual Flight Joystick */
+    #joystick-zone {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(56, 189, 248, 0.25);
+      backdrop-filter: blur(8px);
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    #joystick-zone:active { cursor: grabbing; }
+    #joystick-zone::before {
+      content: '';
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      border: 1px dashed rgba(125, 211, 252, 0.35);
+      pointer-events: none;
+    }
+    #joystick-knob {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 4px 15px rgba(2, 132, 199, 0.75);
+      transform: translate(0px, 0px);
+      transition: transform 0.08s ease-out;
+      pointer-events: none;
+    }
+    #joystick-knob.dragging {
+      transition: none;
+      background: radial-gradient(circle at 35% 35%, #e9d5ff, #9333ea);
+      border-color: #f3e8ff;
+      box-shadow: 0 4px 18px rgba(147, 51, 234, 0.85);
+    }
+
+    /* Touch Flight Action & Boost Buttons */
+    #touch-controls {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      z-index: 22;
+      touch-action: none;
+    }
+    .touch-btn {
+      border: 2px solid rgba(56, 189, 248, 0.7);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e0f2fe;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      touch-action: none;
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: #0284c7;
+      color: #fff;
+      transform: scale(0.95);
+    }
+    #btn-capture {
+      min-width: 118px;
+      height: 58px;
+      padding: 0 16px;
+      border-radius: 29px;
+      background: rgba(15, 23, 42, 0.92);
+      border-color: rgba(192, 132, 252, 0.65);
+      color: #e9d5ff;
+      font-size: 12.5px;
+    }
+    #btn-capture.ready {
+      background: linear-gradient(135deg, #7c3aed, #0284c7);
+      border-color: #fde047;
+      color: #fff;
+      box-shadow: 0 0 22px rgba(192, 132, 252, 0.65);
+    }
+    #btn-boost {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border-color: rgba(251, 191, 36, 0.75);
+      color: #fde047;
+    }
+    #btn-boost.active {
+      background: #d97706;
+      color: #fff;
+    }
 
     /* Controls Guide */
-    #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; }
+    #controls-guide { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; white-space: nowrap; }
     #controls-guide span { color: #38bdf8; font-weight: 700; }
 
     /* Tether Prompt */
-    #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 2px solid #38bdf8; padding: 12px 26px; border-radius: 30px; color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 0 25px rgba(56, 189, 248, 0.5); display: none; z-index: 20; pointer-events: none; animation: pulse 1.1s infinite alternate; }
-    @keyframes pulse { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.05); } }
+    #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 2px solid #38bdf8; padding: 12px 24px; border-radius: 30px; color: #fff; font-size: 14.5px; font-weight: 800; box-shadow: 0 0 25px rgba(56, 189, 248, 0.5); display: none; z-index: 20; pointer-events: none; animation: pulse 1.1s infinite alternate; max-width: 90vw; text-align: center; }
+    @keyframes pulse { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -54%) scale(1.05); } }
     #interact-prompt kbd { background: #38bdf8; color: #0f172a; padding: 2px 8px; border-radius: 4px; font-weight: 900; margin-right: 6px; }
 
-    /* MISSION 5 -> MISSION 6 TRANSITION MODAL (Ready for Earth Truck Delivery!) */
+    /* MISSION 5 -> MISSION 6 TRANSITION MODAL */
     #reentry-modal {
       position: absolute;
       top: 50%;
@@ -47,10 +156,12 @@
       transform: translate(-50%, -50%);
       width: 92%;
       max-width: 520px;
+      max-height: 90dvh;
+      overflow-y: auto;
       background: rgba(10, 15, 32, 0.96);
       border: 1.5px solid rgba(56, 189, 248, 0.55);
       border-radius: 22px;
-      padding: 26px;
+      padding: 24px;
       color: #f8fafc;
       box-shadow: 0 25px 65px rgba(0, 0, 0, 0.95), 0 0 40px rgba(56, 189, 248, 0.25);
       backdrop-filter: blur(20px);
@@ -72,7 +183,7 @@
       margin-bottom: 10px;
     }
     .reentry-title {
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 900;
       color: #fff;
       margin-bottom: 6px;
@@ -118,6 +229,27 @@
       transform: scale(1.02);
       filter: brightness(1.1);
     }
+
+    @media (max-width: 768px) {
+      #controls-guide { display: none; }
+      #hud { top: 64px; left: 14px; right: 14px; }
+      .mission-title { font-size: 18px; }
+      .mission-desc { font-size: 12px; max-width: 100%; }
+      #nav-bar { top: 10px; left: 10px; right: 10px; max-width: none; justify-content: flex-start; gap: 4px; }
+      .nav-link { padding: 5px 8px; font-size: 10px; }
+      #telemetry-panel { top: auto; bottom: 164px; left: 14px; width: 235px; padding: 9px 12px; }
+      .tel-row { font-size: 11px; margin-bottom: 4px; }
+      .tel-row span.val, .tel-row span.done { font-size: 10.5px; }
+      #joystick-zone { width: 112px; height: 112px; bottom: 20px; left: 18px; }
+      #joystick-knob { width: 44px; height: 44px; }
+      #touch-controls { bottom: 20px; right: 18px; gap: 8px; }
+      #btn-capture { min-width: 104px; height: 50px; font-size: 11.5px; }
+      #btn-boost { width: 56px; height: 56px; font-size: 11px; }
+      #interact-prompt { top: 58%; font-size: 12.5px; padding: 9px 16px; }
+      .package-grid { gap: 6px; }
+      .pkg-card { padding: 8px 4px; }
+      .pkg-name { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -127,7 +259,7 @@
   <div id="hud">
     <div class="badge" id="hud-badge">Mission 5 of 6 &bull; Orbital Extraction ("Wholeeeee")</div>
     <div class="mission-title" id="hud-title">Capture The Whole Stars, Whole Nebula &amp; The Moon</div>
-    <div class="mission-desc" id="hud-desc">Fly to all 3 cosmic targets and press [E] or [Space] to pack them into your rocket before landing on Earth for the Truck Delivery to Pranjal's house!</div>
+    <div class="mission-desc" id="hud-desc">Fly to all 3 cosmic targets and tap Capture or press [E] / [Space] to pack them into your rocket before landing on Earth!</div>
   </div>
 
   <div id="nav-bar">
@@ -151,8 +283,19 @@
 
   <div id="capture-toast">✨ Captured!</div>
 
+  <!-- Virtual Flight Joystick -->
+  <div id="joystick-zone" title="Drag to Steer & Pitch Rocket">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Touch Boost & Capture Controls -->
+  <div id="touch-controls">
+    <button id="btn-boost" class="touch-btn" type="button">Boost<br>⚡</button>
+    <button id="btn-capture" class="touch-btn" type="button">🎯 Capture</button>
+  </div>
+
   <div id="controls-guide">
-    <span>[W / S]</span> Pitch Up / Down &bull; <span>[A / D]</span> Steer Left / Right &bull; <span>[Shift]</span> Boost &bull; <span>[E / Space]</span> Capture Cosmic Target
+    <span>[Joystick / W A S D]</span> Pitch &amp; Steer &bull; <span>[Shift / Boost]</span> Boost &bull; <span>[E / Space / Capture]</span> Capture Target
   </div>
 
   <div id="interact-prompt"><kbd>E</kbd> <span id="prompt-text">Capture Whole Star Cluster! ✨</span></div>
@@ -197,13 +340,13 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    // --- BALANCED, NON-BLINDING SPACE LIGHTING (Crisp 3D Craters & Soft Nebula!) ---
+    // --- BALANCED, NON-BLINDING SPACE LIGHTING ---
     scene.add(new THREE.AmbientLight(0x334155, 0.75));
     const sunLight = new THREE.DirectionalLight(0xe2e8f0, 0.95);
     sunLight.position.set(45, 55, 35);
     scene.add(sunLight);
 
-    // --- 3D FLOATING NAMETAG GENERATOR (Borderless, Small, Semi-Transparent) ---
+    // --- 3D FLOATING NAMETAG GENERATOR ---
     function createNameTag(nameText, subText, accentColor = '#38bdf8', scaleWidth = 4.2, scaleHeight = 1.3) {
       const c = document.createElement('canvas');
       c.width = 440;
@@ -250,7 +393,6 @@
       return sprite;
     }
 
-    // --- TONED-DOWN, SOFT GLOW TEXTURE (No blinding white-out!) ---
     function createSoftGlowTexture(colorStop1, colorStop2) {
       const c = document.createElement('canvas');
       c.width = 256;
@@ -265,14 +407,12 @@
       return new THREE.CanvasTexture(c);
     }
 
-    // --- HIGH-CONTRAST CRATERED 3D MOON TEXTURE (Natural Lunar Grey, Not Overexposed!) ---
     function createMoonTexture() {
       const c = document.createElement('canvas');
       c.width = 1024;
       c.height = 512;
       const ctx = c.getContext('2d');
 
-      // Natural medium-grey lunar surface so craters and 3D shadows pop clearly
       const grad = ctx.createLinearGradient(0, 0, 0, 512);
       grad.addColorStop(0, '#94a3b8');
       grad.addColorStop(0.5, '#cbd5e1');
@@ -280,7 +420,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1024, 512);
 
-      // Dark Lunar Maria (Seas)
       for (let i = 0; i < 18; i++) {
         const mx = Math.random() * 1024, my = Math.random() * 512, mr = 45 + Math.random() * 95;
         const mg = ctx.createRadialGradient(mx, my, 8, mx, my, mr);
@@ -292,7 +431,6 @@
         ctx.fill();
       }
 
-      // Crisp Craters with subtle rims
       for (let i = 0; i < 150; i++) {
         const cx = Math.random() * 1024, cy = Math.random() * 512, cr = 4 + Math.random() * 24;
         ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
@@ -322,7 +460,7 @@
     scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.5 })));
 
     // =========================================================================
-    // TARGET 1: THE WHOLE STAR CLUSTER (At Z = -85 — Crisp & Visible, Not Blinding!)
+    // TARGET 1: THE WHOLE STAR CLUSTER (At Z = -85)
     // =========================================================================
     const wholeStarsGroup = new THREE.Group();
     const goldGlowTex = createSoftGlowTexture('rgba(253, 224, 71, 0.65)', 'rgba(217, 119, 6, 0.15)');
@@ -356,7 +494,6 @@
       wholeStarsGroup.add(haloSprite);
     }
 
-    // Constellation Line web connecting the Whole Star Cluster
     const constGeo = new THREE.BufferGeometry().setFromPoints(starClusterPoints);
     const constLines = new THREE.Line(
       constGeo,
@@ -370,7 +507,7 @@
     );
     wholeStarsGroup.add(starRing);
 
-    const starsTag = createNameTag("The Whole Stars ✨", "Target 1 • Press [E]", "#fde047", 4.5, 1.4);
+    const starsTag = createNameTag("The Whole Stars ✨", "Target 1 • Tap Capture", "#fde047", 4.5, 1.4);
     starsTag.position.set(0, 11.2, 0);
     wholeStarsGroup.add(starsTag);
 
@@ -378,13 +515,12 @@
     scene.add(wholeStarsGroup);
 
     // =========================================================================
-    // TARGET 2: THE WHOLE COSMIC NEBULA (At Z = -175 — Soft Translucent Clouds!)
+    // TARGET 2: THE WHOLE COSMIC NEBULA (At Z = -175)
     // =========================================================================
     const wholeNebulaGroup = new THREE.Group();
     const nebulaPinkTex = createSoftGlowTexture('rgba(232, 121, 249, 0.5)', 'rgba(124, 58, 237, 0.15)');
     const nebulaCyanTex = createSoftGlowTexture('rgba(56, 189, 248, 0.5)', 'rgba(109, 40, 217, 0.15)');
 
-    // Soft Translucent Nebula Clouds (Normal alpha blending so it never washes out to white!)
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 4;
       const r = 1.8 + (i % 4) * 2.1;
@@ -406,7 +542,6 @@
       wholeNebulaGroup.add(cloudSprite);
     }
 
-    // Embedded Young Protostars inside the Nebula
     for (let i = 0; i < 8; i++) {
       const core = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.35, 0),
@@ -430,7 +565,7 @@
     scene.add(wholeNebulaGroup);
 
     // =========================================================================
-    // TARGET 3: THE GIANT 3D MOON (At Z = -275 — Crisp Craters & Natural Shading!)
+    // TARGET 3: THE GIANT 3D MOON (At Z = -275)
     // =========================================================================
     const moonGroup = new THREE.Group();
     const moonTex = createMoonTexture();
@@ -454,7 +589,7 @@
     );
     moonGroup.add(moonGlow);
 
-    const moonTag = createNameTag("The Moon 🌕", "Target 3 • Press [E] to Capture!", "#38bdf8", 5.2, 1.6);
+    const moonTag = createNameTag("The Moon 🌕", "Target 3 • Tap Capture!", "#38bdf8", 5.2, 1.6);
     moonTag.position.set(0, 27.5, 0);
     moonGroup.add(moonTag);
 
@@ -514,8 +649,88 @@
 
     scene.add(shipGroup);
 
-    // --- FLIGHT & CAPTURE LOGIC ---
+    // --- FLIGHT, JOYSTICK & CAPTURE LOGIC ---
     const keys = { w: false, a: false, s: false, d: false, shift: false };
+    let touchBoost = false;
+    const joyInput = { x: 0, y: 0 };
+    let joyPointerId = null;
+
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    const btnBoost = document.getElementById('btn-boost');
+    const btnCapture = document.getElementById('btn-capture');
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width * 0.36;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const nx = dx / maxRadius;
+      const ny = dy / maxRadius;
+      joyInput.x = Math.abs(nx) < 0.08 ? 0 : nx;
+      joyInput.y = Math.abs(ny) < 0.08 ? 0 : ny;
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyInput.x = 0;
+      joyInput.y = 0;
+      joystickKnob.classList.remove('dragging');
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joystickZone.setPointerCapture(e.pointerId);
+      joystickKnob.classList.add('dragging');
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        updateJoystick(e.clientX, e.clientY);
+      }
+    });
+    joystickZone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        resetJoystick();
+      }
+    });
+    joystickZone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+
+    btnBoost.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      touchBoost = true;
+      btnBoost.classList.add('active');
+    });
+    const releaseBoost = (e) => {
+      e.stopPropagation();
+      touchBoost = false;
+      btnBoost.classList.remove('active');
+    };
+    btnBoost.addEventListener('pointerup', releaseBoost);
+    btnBoost.addEventListener('pointerleave', releaseBoost);
+    btnBoost.addEventListener('pointercancel', releaseBoost);
+
+    btnCapture.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleCaptureAction();
+    });
+
     let starsCaptured = false;
     let nebulaCaptured = false;
     let moonCaptured = false;
@@ -579,6 +794,8 @@
       tetherBeam.visible = true;
       moonTag.visible = false;
       document.getElementById('interact-prompt').style.display = 'none';
+      btnCapture.classList.remove('ready');
+      btnCapture.innerHTML = '✅ Secured';
 
       const mn = document.getElementById('status-moon');
       mn.innerText = "PACKED 🌕";
@@ -621,21 +838,28 @@
       wholeNebulaGroup.rotation.z -= 0.25 * delta;
 
       if (!moonCaptured) {
-        const forwardSpeed = keys.shift ? 34.0 : 22.0;
+        const isBoosting = keys.shift || touchBoost;
+        const forwardSpeed = isBoosting ? 34.0 : 22.0;
         const steerSpeed = 14.5;
 
         shipGroup.position.z -= forwardSpeed * delta;
 
-        let targetRoll = 0, targetPitch = 0;
-        if (keys.a) { shipGroup.position.x -= steerSpeed * delta; targetRoll = 0.45; }
-        if (keys.d) { shipGroup.position.x += steerSpeed * delta; targetRoll = -0.45; }
-        if (keys.w) { shipGroup.position.y += steerSpeed * delta; targetPitch = 0.28; }
-        if (keys.s) { shipGroup.position.y -= steerSpeed * delta; targetPitch = -0.28; }
+        // Horizontal steer: A/D or joystick X; Vertical pitch: W/S or joystick Y (up on stick = pitch up)
+        const steerAxis = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joyInput.x;
+        const pitchAxis = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - joyInput.y;
+
+        const clampedSteer = Math.max(-1, Math.min(1, steerAxis));
+        const clampedPitch = Math.max(-1, Math.min(1, pitchAxis));
+
+        shipGroup.position.x += clampedSteer * steerSpeed * delta;
+        shipGroup.position.y += clampedPitch * steerSpeed * delta;
+
+        const targetRoll = -clampedSteer * 0.45;
+        const targetPitch = clampedPitch * 0.28;
 
         shipGroup.position.x = Math.max(-18, Math.min(18, shipGroup.position.x));
         shipGroup.position.y = Math.max(-11, Math.min(11, shipGroup.position.y));
 
-        // Pause at each target until captured so player never misses them
         if (!starsCaptured && shipGroup.position.z < -68) {
           shipGroup.position.z = -68;
         } else if (starsCaptured && !nebulaCaptured && shipGroup.position.z < -156) {
@@ -646,19 +870,19 @@
 
         shipGroup.rotation.z = THREE.MathUtils.lerp(shipGroup.rotation.z, targetRoll, 8 * delta);
         shipGroup.rotation.x = THREE.MathUtils.lerp(shipGroup.rotation.x, targetPitch, 8 * delta);
-        flameCone.scale.set(1, 0.85 + Math.sin(elapsed * 30) * 0.25, 1);
+        flameCone.scale.set(1, (isBoosting ? 1.35 : 0.85) + Math.sin(elapsed * 30) * 0.25, 1);
 
         if (!starsCaptured) {
           const ds = Math.max(0, Math.floor(Math.abs(shipGroup.position.z - (-85)) - 17));
-          document.getElementById('status-stars').innerText = ds > 0 ? ds + ' km' : 'IN RANGE [Press E]';
+          document.getElementById('status-stars').innerText = ds > 0 ? ds + ' km' : 'IN RANGE';
         }
         if (!nebulaCaptured) {
           const dn = Math.max(0, Math.floor(Math.abs(shipGroup.position.z - (-175)) - 19));
-          document.getElementById('status-nebula').innerText = dn > 0 ? dn + ' km' : 'IN RANGE [Press E]';
+          document.getElementById('status-nebula').innerText = dn > 0 ? dn + ' km' : 'IN RANGE';
         }
         const dm = Math.max(0, Math.floor(shipGroup.position.distanceTo(moonGroup.position) - 23));
         if (!moonCaptured) {
-          document.getElementById('status-moon').innerText = dm > 29 ? dm + ' km' : 'IN RANGE [Press E]';
+          document.getElementById('status-moon').innerText = dm > 29 ? dm + ' km' : 'IN RANGE';
         }
 
         const promptEl = document.getElementById('interact-prompt');
@@ -666,21 +890,28 @@
         if (!starsCaptured && Math.abs(shipGroup.position.z - (-85)) < 32) {
           promptEl.style.display = 'block';
           promptTxt.innerText = 'Capture The Whole Star Cluster! ✨';
+          btnCapture.classList.add('ready');
+          btnCapture.innerHTML = '✨ Capture Stars';
         } else if (!nebulaCaptured && Math.abs(shipGroup.position.z - (-175)) < 34) {
           promptEl.style.display = 'block';
           promptTxt.innerText = 'Capture The Whole Cosmic Nebula ("Wholeeeee")! 🌌';
+          btnCapture.classList.add('ready');
+          btnCapture.innerHTML = '🌌 Capture Nebula';
         } else if (dm <= 52) {
           promptEl.style.display = 'block';
           promptTxt.innerText = 'Fire Tether & Capture The Moon! 🌕';
+          btnCapture.classList.add('ready');
+          btnCapture.innerHTML = '🌕 Capture Moon';
         } else {
           promptEl.style.display = 'none';
+          btnCapture.classList.remove('ready');
+          btnCapture.innerHTML = '🎯 Capture';
         }
       } else {
         moonGroup.position.z = THREE.MathUtils.lerp(moonGroup.position.z, shipGroup.position.z - 34, 2.5 * delta);
         shipGroup.rotation.set(0, 0, 0);
       }
 
-      // Orbit Captured Whole Stars & Whole Nebula beside your Rocket Ship!
       if (starsCaptured) {
         wholeStarsGroup.scale.lerp(new THREE.Vector3(0.14, 0.14, 0.14), 5 * delta);
         wholeStarsGroup.position.set(
