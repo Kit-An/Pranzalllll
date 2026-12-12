@@ -2,42 +2,151 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Project Moonshot - Mission 6: Cosmic Truck Delivery to Pranjal's House</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #060a12; font-family: 'Segoe UI', system-ui, sans-serif; }
-    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #060a12; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
+    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
     /* HUD */
-    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; z-index: 10; }
+    #hud { position: absolute; top: 16px; left: 16px; right: 16px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; z-index: 10; }
     .badge { display: inline-block; padding: 5px 12px; background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #fbbf24; margin-bottom: 8px; transition: 0.3s; }
     .mission-title { font-size: 22px; font-weight: 800; }
     .mission-desc { font-size: 13px; color: #cbd5e1; margin-top: 4px; max-width: 420px; line-height: 1.45; }
 
     /* Navigation Bar */
-    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; flex-wrap: wrap; }
-    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    #nav-bar { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; z-index: 25; flex-wrap: wrap; max-width: 460px; justify-content: flex-end; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
     .nav-link.active, .nav-link:hover { background: #d97706; color: #fff; border-color: #fbbf24; }
 
     /* Delivery Cargo Panel */
-    #cargo-panel { position: absolute; top: 130px; left: 20px; width: 285px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 14px; padding: 12px 15px; z-index: 15; backdrop-filter: blur(10px); color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.6); }
+    #cargo-panel { position: absolute; top: 126px; left: 16px; width: 285px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 14px; padding: 12px 15px; z-index: 15; backdrop-filter: blur(10px); color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.6); pointer-events: none; }
     .panel-header { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: #fbbf24; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; }
-    .cargo-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #e2e8f0; }
+    .cargo-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #e2e8f0; gap: 8px; }
     .cargo-row span.ready { color: #34d399; }
     .cargo-row span.dist { color: #fbbf24; }
 
     /* Controls Guide */
-    #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; }
+    #controls-guide { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; white-space: nowrap; }
     #controls-guide span { color: #fbbf24; font-weight: 700; }
 
+    /* Virtual Truck Joystick */
+    #joystick-zone {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(251, 191, 36, 0.22);
+      backdrop-filter: blur(8px);
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    #joystick-zone:active { cursor: grabbing; }
+    #joystick-zone::before {
+      content: '';
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      border: 1px dashed rgba(253, 224, 71, 0.35);
+      pointer-events: none;
+    }
+    #joystick-knob {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fde047, #d97706);
+      border: 2px solid #fef9c3;
+      box-shadow: 0 4px 15px rgba(217, 119, 6, 0.75);
+      transform: translate(0px, 0px);
+      transition: transform 0.08s ease-out;
+      pointer-events: none;
+    }
+    #joystick-knob.dragging {
+      transition: none;
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+      border-color: #e0f2fe;
+      box-shadow: 0 4px 18px rgba(2, 132, 199, 0.85);
+    }
+
+    /* Touch Turbo & Deliver Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      z-index: 22;
+      touch-action: none;
+    }
+    .touch-btn {
+      border: 2px solid rgba(251, 191, 36, 0.75);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fef08a;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      touch-action: none;
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: #d97706;
+      color: #fff;
+      transform: scale(0.95);
+    }
+    #btn-deliver {
+      min-width: 118px;
+      height: 58px;
+      padding: 0 16px;
+      border-radius: 29px;
+      background: rgba(15, 23, 42, 0.92);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde047;
+      font-size: 12.5px;
+    }
+    #btn-deliver.ready {
+      background: linear-gradient(135deg, #d97706, #db2777);
+      border-color: #fef08a;
+      color: #fff;
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.65);
+    }
+    #btn-turbo {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #7dd3fc;
+    }
+    #btn-turbo.active {
+      background: #0284c7;
+      color: #fff;
+    }
+
     /* Interact Prompt */
-    #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 2px solid #fbbf24; padding: 12px 26px; border-radius: 30px; color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 0 25px rgba(245, 158, 11, 0.5); display: none; z-index: 20; pointer-events: none; animation: pulse 1.1s infinite alternate; }
+    #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 2px solid #fbbf24; padding: 12px 24px; border-radius: 30px; color: #fff; font-size: 14.5px; font-weight: 800; box-shadow: 0 0 25px rgba(245, 158, 11, 0.5); display: none; z-index: 20; pointer-events: none; animation: pulse 1.1s infinite alternate; max-width: 90vw; text-align: center; }
     @keyframes pulse { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.05); } }
     #interact-prompt kbd { background: #fbbf24; color: #0f172a; padding: 2px 8px; border-radius: 4px; font-weight: 900; margin-right: 6px; }
 
     /* Toast */
-    #landing-toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: rgba(16, 185, 129, 0.95); border: 1px solid #6ee7b7; color: #fff; padding: 10px 24px; border-radius: 30px; font-size: 13.5px; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,0.7); display: none; z-index: 25; pointer-events: none; }
+    #landing-toast { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); background: rgba(16, 185, 129, 0.95); border: 1px solid #6ee7b7; color: #fff; padding: 10px 20px; border-radius: 30px; font-size: 13px; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,0.7); display: none; z-index: 25; pointer-events: none; max-width: 92vw; text-align: center; }
 
     /* GRAND FINALE EPILOGUE: OFFICIAL CELESTIAL DEED AT PRANJAL'S HOUSE */
     #finale-overlay {
@@ -47,10 +156,12 @@
       transform: translate(-50%, -50%);
       width: 94%;
       max-width: 590px;
+      max-height: 90dvh;
+      overflow-y: auto;
       background: rgba(10, 15, 32, 0.96);
       border: 1.5px solid rgba(251, 191, 36, 0.6);
       border-radius: 24px;
-      padding: 26px;
+      padding: 24px;
       color: #f8fafc;
       box-shadow: 0 25px 65px rgba(0, 0, 0, 0.95), 0 0 40px rgba(251, 191, 36, 0.25);
       backdrop-filter: blur(20px);
@@ -72,7 +183,7 @@
       margin-bottom: 10px;
     }
     .deed-title {
-      font-size: 25px;
+      font-size: 24px;
       font-weight: 900;
       background: linear-gradient(90deg, #fef08a, #f472b6, #c084fc, #38bdf8);
       -webkit-background-clip: text;
@@ -107,9 +218,9 @@
       font-size: 12.5px;
       line-height: 1.55;
     }
-    .cert-row { display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.1); padding: 4px 0; }
+    .cert-row { display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.1); padding: 4px 0; gap: 10px; }
     .cert-row span.k { color: #94a3b8; font-weight: 600; }
-    .cert-row span.v { color: #fef08a; font-weight: 800; }
+    .cert-row span.v { color: #fef08a; font-weight: 800; text-align: right; }
 
     .love-letter {
       font-size: 13.5px;
@@ -123,7 +234,8 @@
     .finale-actions {
       display: flex;
       justify-content: center;
-      gap: 14px;
+      flex-wrap: wrap;
+      gap: 12px;
       position: relative;
       min-height: 46px;
     }
@@ -164,6 +276,26 @@
       font-weight: 700;
       font-size: 13.5px;
     }
+
+    @media (max-width: 768px) {
+      #controls-guide { display: none; }
+      #hud { top: 64px; left: 14px; right: 14px; }
+      .mission-title { font-size: 18px; }
+      .mission-desc { font-size: 12px; max-width: 100%; }
+      #nav-bar { top: 10px; left: 10px; right: 10px; max-width: none; justify-content: flex-start; gap: 4px; }
+      .nav-link { padding: 5px 8px; font-size: 10px; }
+      #cargo-panel { top: auto; bottom: 164px; left: 14px; width: 238px; padding: 9px 12px; }
+      .cargo-row { font-size: 11px; margin-bottom: 4px; }
+      #joystick-zone { width: 112px; height: 112px; bottom: 20px; left: 18px; }
+      #joystick-knob { width: 44px; height: 44px; }
+      #touch-controls { bottom: 20px; right: 18px; gap: 8px; }
+      #btn-deliver { min-width: 104px; height: 50px; font-size: 11.5px; }
+      #btn-turbo { width: 56px; height: 56px; font-size: 11px; }
+      #interact-prompt { top: 58%; font-size: 12.5px; padding: 9px 16px; }
+      .package-grid { gap: 6px; }
+      .pkg-card { padding: 8px 4px; }
+      .pkg-name { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -195,8 +327,19 @@
 
   <div id="landing-toast">🚚 Cargo Loaded! Drive the Truck down the highway to Pranjal's 4-Floor Cream-Yellow House!</div>
 
+  <!-- Virtual Truck Joystick -->
+  <div id="joystick-zone" title="Drag to Drive & Steer Truck">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Touch Turbo & Deliver Controls -->
+  <div id="touch-controls">
+    <button id="btn-turbo" class="touch-btn" type="button">Turbo<br>⚡</button>
+    <button id="btn-deliver" class="touch-btn" type="button">🚚 Deliver</button>
+  </div>
+
   <div id="controls-guide">
-    <span>[W / S]</span> Drive / Reverse Truck &bull; <span>[A / D]</span> Steer Truck &bull; <span>[Shift]</span> Turbo Boost &bull; <span>[Mouse Drag]</span> Orbit Camera &bull; <span>[E]</span> Deliver
+    <span>[Joystick / W S]</span> Drive / Reverse &bull; <span>[Joystick / A D]</span> Steer &bull; <span>[Shift / Turbo]</span> Boost &bull; <span>[E / Deliver]</span> Deliver
   </div>
 
   <div id="interact-prompt"><kbd>E</kbd> <span id="prompt-text">Unload Truck &amp; Deliver Moon, Stars &amp; Nebula to Pranjal! 🚚🌙</span></div>
@@ -238,8 +381,8 @@
     </div>
 
     <div class="finale-actions">
-      <button class="btn-accept" onclick="acceptDelivery()">Accept Delivery at Home 🌙✨💖</button>
-      <button class="btn-runaway" id="btn-runaway" onmouseover="dodgeButton()" onclick="dodgeButton()">Send Back to Space 🙄</button>
+      <button class="btn-accept" type="button" onclick="acceptDelivery()">Accept Delivery at Home 🌙✨💖</button>
+      <button class="btn-runaway" id="btn-runaway" type="button" onmouseover="dodgeButton()" onclick="dodgeButton()">Send Back to Space 🙄</button>
     </div>
 
     <div id="accepted-message">
@@ -261,7 +404,7 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    // --- BALANCED, NON-BLINDING NIGHT LIGHTING (Crisp 3D Shadows & Depth!) ---
+    // --- BALANCED, NON-BLINDING NIGHT LIGHTING ---
     const hemiLight = new THREE.HemisphereLight(0x475569, 0x0f172a, 0.72);
     scene.add(hemiLight);
 
@@ -270,7 +413,7 @@
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    // --- 3D FLOATING NAMETAG GENERATOR (Borderless, Small, Semi-Transparent) ---
+    // --- 3D FLOATING NAMETAG GENERATOR ---
     function createNameTag(nameText, subText, accentColor = '#38bdf8') {
       const c = document.createElement('canvas');
       c.width = 440;
@@ -382,7 +525,6 @@
     roadMesh.receiveShadow = true;
     scene.add(roadMesh);
 
-    // Sidewalks along the long road
     const curbMat = new THREE.MeshStandardMaterial({ color: 0x263248, roughness: 0.8 });
     const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 360), curbMat);
     leftCurb.position.set(-9.0, 0.11, -150);
@@ -391,14 +533,12 @@
     rightCurb.position.set(9.0, 0.11, -150);
     scene.add(rightCurb);
 
-    // Subtle Road Stripes, Trees & Muted Neighborhood Houses along the 300m Route
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
     const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
     const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.8 });
     const sideHouseColors = [0x1e293b, 0x27272a, 0x1f2937, 0x312e81];
 
     for (let z = 10; z > -285; z -= 18) {
-      // Road dashed stripe
       const stripe = new THREE.Mesh(
         new THREE.PlaneGeometry(0.35, 6.0),
         new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })
@@ -407,7 +547,6 @@
       stripe.position.set(0, 0.03, z);
       scene.add(stripe);
 
-      // Streetlights (Soft, non-blinding warm bulbs)
       [-8.5, 8.5].forEach(px => {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.8), poleMat);
         pole.position.set(px, 2.9, z);
@@ -421,7 +560,6 @@
         scene.add(bulb);
       });
 
-      // Roadside Trees every 18m
       [-12.5, 12.5].forEach(tx => {
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 8), treeTrunkMat);
         trunk.position.set(tx, 1.1, z - 8);
@@ -432,7 +570,6 @@
         scene.add(crown);
       });
 
-      // Muted Neighborhood Houses along the route (so they don't overpower Pranjal's house!)
       if (Math.abs(z) % 36 === 10 && z > -260) {
         const hColor = sideHouseColors[Math.abs(z) % sideHouseColors.length];
         const hMat = new THREE.MeshStandardMaterial({ color: hColor, roughness: 0.85 });
@@ -446,7 +583,6 @@
         houseR.position.set(18.5, hHeight / 2, z);
         scene.add(houseR);
 
-        // Soft dim window on neighborhood houses
         const dimWinMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x334155, emissiveIntensity: 0.3 });
         const wL = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.2), dimWinMat);
         wL.rotation.y = Math.PI / 2;
@@ -460,7 +596,7 @@
       }
     }
 
-    // --- EARTH LANDING PAD & ROCKET AT START OF HIGHWAY (X = -10.5, Z = 10) ---
+    // --- EARTH LANDING PAD & ROCKET AT START OF HIGHWAY ---
     const padGroup = new THREE.Group();
     const padBase = new THREE.Mesh(
       new THREE.CylinderGeometry(3.6, 4.2, 0.3, 24),
@@ -498,7 +634,7 @@
     scene.add(rocketGroup);
 
     // =========================================================================
-    // HEAVY FLATBED DELIVERY TRUCK ( carries Moon, Whole Stars & Nebula in back!)
+    // HEAVY FLATBED DELIVERY TRUCK
     // =========================================================================
     const truckGroup = new THREE.Group();
 
@@ -508,25 +644,21 @@
     const darkChassisMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
     const glassWindshieldMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.2, transparent: true, opacity: 0.7 });
 
-    // 1. Truck Lower Chassis Frame
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 7.6), darkChassisMat);
     chassis.position.set(0, 0.7, 0);
     chassis.castShadow = true;
     truckGroup.add(chassis);
 
-    // 2. Front Driver Cab (Facing -Z)
     const cabMain = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.85, 2.1), cabPaintMat);
     cabMain.position.set(0, 1.85, -1.9);
     cabMain.castShadow = true;
     truckGroup.add(cabMain);
 
-    // Truck Front Engine Hood / Nose
     const truckHood = new THREE.Mesh(new THREE.BoxGeometry(2.45, 1.1, 1.35), cabPaintMat);
     truckHood.position.set(0, 1.45, -3.45);
     truckHood.castShadow = true;
     truckGroup.add(truckHood);
 
-    // Front Chrome Grille & Bumper
     const frontGrille = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 0.1), railMetalMat);
     frontGrille.position.set(0, 1.45, -4.14);
     truckGroup.add(frontGrille);
@@ -535,13 +667,11 @@
     frontBumper.position.set(0, 0.85, -4.18);
     truckGroup.add(frontBumper);
 
-    // Front Windshield & Side Windows
     const windshield = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.85), glassWindshieldMat);
     windshield.position.set(0, 2.15, -2.96);
     windshield.rotation.y = Math.PI;
     truckGroup.add(windshield);
 
-    // Soft Non-Blinding Truck Headlights
     [-0.95, 0.95].forEach(hx => {
       const hLamp = new THREE.Mesh(
         new THREE.BoxGeometry(0.35, 0.22, 0.08),
@@ -557,13 +687,11 @@
     truckGroup.add(truckHeadlight);
     truckGroup.add(truckHeadlight.target);
 
-    // 3. Open Rear Flatbed Cargo Deck (Z: -0.7 to +3.7)
     const flatbedFloor = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.22, 4.5), bedWoodMat);
     flatbedFloor.position.set(0, 1.02, 1.5);
     flatbedFloor.receiveShadow = true;
     truckGroup.add(flatbedFloor);
 
-    // Flatbed Side Wooden/Metal Slat Rails so you can clearly see the Moon, Stars & Nebula inside!
     [-1.32, 1.32].forEach(rx => {
       const sideRailTop = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 4.5), railMetalMat);
       sideRailTop.position.set(rx, 1.75, 1.5);
@@ -573,7 +701,6 @@
       sideRailMid.position.set(rx, 1.42, 1.5);
       truckGroup.add(sideRailMid);
 
-      // Vertical posts along flatbed
       [-0.5, 0.8, 2.1, 3.5].forEach(pz => {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.12), railMetalMat);
         post.position.set(rx, 1.45, pz);
@@ -581,7 +708,6 @@
       });
     });
 
-    // Rear Tailgate & Red Brake Lights
     const tailgate = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.55, 0.12), railMetalMat);
     tailgate.position.set(0, 1.35, 3.72);
     truckGroup.add(tailgate);
@@ -592,7 +718,6 @@
       truckGroup.add(bLight);
     });
 
-    // 4. Six Heavy-Duty Truck Wheels
     const wheelTireMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 });
     const wheelHubMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 });
     const truckWheels = [];
@@ -613,7 +738,6 @@
       });
     });
 
-    // Driver NameTag above the Truck Cab
     const driverTag = createNameTag("Ankit (You) 🫡", "Cosmic Delivery Truck", "#38bdf8");
     driverTag.position.set(0, 3.4, -1.9);
     truckGroup.add(driverTag);
@@ -622,11 +746,10 @@
     scene.add(truckGroup);
 
     // =========================================================================
-    // COSMIC CARGO NESTLED IN THE BACK OF THE TRUCK BED (Toned-Down & Detailed!)
+    // COSMIC CARGO NESTLED IN THE BACK OF THE TRUCK BED
     // =========================================================================
     const cosmicCargoGroup = new THREE.Group();
 
-    // 1. Cratered 3D Moon (Soft natural shading, not blinding white!)
     const moonTex = createCrateredMoonTexture();
     const miniMoon = new THREE.Mesh(
       new THREE.SphereGeometry(0.95, 32, 32),
@@ -643,7 +766,6 @@
     miniMoon.position.set(0, 0.55, -0.5);
     cosmicCargoGroup.add(miniMoon);
 
-    // 2. Whole Star Cluster (Toned down golden-cyan constellation in the truck bed)
     const miniStarsGroup = new THREE.Group();
     const softGoldTex = createSoftGlowTexture('rgba(253, 224, 71, 0.65)', 'rgba(217, 119, 6, 0.15)');
     for (let i = 0; i < 9; i++) {
@@ -663,7 +785,6 @@
     miniStarsGroup.position.set(-0.65, 0.45, 0.95);
     cosmicCargoGroup.add(miniStarsGroup);
 
-    // 3. Whole Cosmic Nebula (Soft translucent violet-pink cloud in the truck bed)
     const miniNebulaGroup = new THREE.Group();
     const softPinkTex = createSoftGlowTexture('rgba(232, 121, 249, 0.55)', 'rgba(124, 58, 237, 0.18)');
     const softCyanTex = createSoftGlowTexture('rgba(56, 189, 248, 0.55)', 'rgba(124, 58, 237, 0.18)');
@@ -682,7 +803,6 @@
     miniNebulaGroup.position.set(0.65, 0.45, 0.95);
     cosmicCargoGroup.add(miniNebulaGroup);
 
-    // Gentle cargo accent light (low intensity so nothing is overexposed)
     const cargoLight = new THREE.PointLight(0xa855f7, 0.65, 8);
     cargoLight.position.set(0, 1.2, 0.2);
     cosmicCargoGroup.add(cargoLight);
@@ -691,18 +811,16 @@
     scene.add(cosmicCargoGroup);
 
     // =========================================================================
-    // PRANJAL'S 4-FLOOR CREAM-YELLOW HOUSE (At Z = -305 — Crisp, Visible & Shaded!)
+    // PRANJAL'S 4-FLOOR CREAM-YELLOW HOUSE (At Z = -305)
     // =========================================================================
     const houseGroup = new THREE.Group();
 
-    // Warm Matte Cream-Yellow Walls (Zero self-emissive blowout so every floor & shadow is clearly visible!)
     const creamYellowWallMat = new THREE.MeshStandardMaterial({
-      color: 0xe8d08c, // Natural warm cream-yellow
+      color: 0xe8d08c,
       roughness: 0.78,
       metalness: 0.05
     });
-    // Darker Ochre-Gold Trim for Floor Slabs & Corner Pillars so all 4 floors stand out distinctly
-    constslabTrimMat = new THREE.MeshStandardMaterial({
+    const slabTrimMat = new THREE.MeshStandardMaterial({
       color: 0xb89645,
       roughness: 0.7
     });
@@ -714,7 +832,7 @@
     const softWarmGlassMat = new THREE.MeshStandardMaterial({
       color: 0xfde68a,
       emissive: 0xd97706,
-      emissiveIntensity: 0.45, // Soft cozy interior glow, not blinding!
+      emissiveIntensity: 0.45,
       roughness: 0.3
     });
     const railingIronMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.5 });
@@ -723,11 +841,9 @@
     const houseWidth = 14.8;
     const houseDepth = 10.8;
 
-    // Construct all 4 Distinct Floors
     for (let f = 0; f < 4; f++) {
       const yCenter = f * floorHeight + floorHeight / 2;
 
-      // Cream-Yellow Main Wall Block for Floor f
       const floorBlock = new THREE.Mesh(
         new THREE.BoxGeometry(houseWidth, floorHeight - 0.28, houseDepth),
         creamYellowWallMat
@@ -737,16 +853,14 @@
       floorBlock.receiveShadow = true;
       houseGroup.add(floorBlock);
 
-      // Distinct Darker Gold-Cream Ledge / Divider Band between floors
       const slab = new THREE.Mesh(
         new THREE.BoxGeometry(houseWidth + 0.55, 0.3, houseDepth + 0.55),
-        constslabTrimMat
+        slabTrimMat
       );
       slab.position.set(0, (f + 1) * floorHeight, 0);
       slab.castShadow = true;
       houseGroup.add(slab);
 
-      // Corner & Center Decorative Pillars
       [-houseWidth / 2, -2.4, 2.4, houseWidth / 2].forEach(px => {
         const pillar = new THREE.Mesh(
           new THREE.BoxGeometry(0.45, floorHeight, 0.45),
@@ -756,10 +870,8 @@
         houseGroup.add(pillar);
       });
 
-      // Framed Windows with Overhang Lintels (Chhajja) on each floor
       const winPositions = f === 0 ? [-4.6, 4.6] : [-4.6, 0, 4.6];
       winPositions.forEach(wx => {
-        // Dark Window Frame
         const winFrame = new THREE.Mesh(
           new THREE.BoxGeometry(2.1, 1.6, 0.22),
           darkWindowFrameMat
@@ -767,7 +879,6 @@
         winFrame.position.set(wx, yCenter + 0.1, houseDepth / 2 + 0.06);
         houseGroup.add(winFrame);
 
-        // Window Glass Panes with Center Mullion Bar
         const glass = new THREE.Mesh(
           new THREE.PlaneGeometry(1.8, 1.35),
           softWarmGlassMat
@@ -782,26 +893,23 @@
         mullion.position.set(wx, yCenter + 0.1, houseDepth / 2 + 0.19);
         houseGroup.add(mullion);
 
-        // Window Top Sun-Shade Lintel
         const lintel = new THREE.Mesh(
           new THREE.BoxGeometry(2.4, 0.16, 0.55),
-          constslabTrimMat
+          slabTrimMat
         );
         lintel.position.set(wx, yCenter + 1.0, houseDepth / 2 + 0.22);
         houseGroup.add(lintel);
       });
 
-      // Projecting Front Balconies on Floors 2, 3, and 4 with Dark Iron Railings
       if (f > 0) {
         const balcSlab = new THREE.Mesh(
           new THREE.BoxGeometry(4.8, 0.24, 2.0),
-          constslabTrimMat
+          slabTrimMat
         );
         balcSlab.position.set(0, f * floorHeight, houseDepth / 2 + 1.0);
         balcSlab.castShadow = true;
         houseGroup.add(balcSlab);
 
-        // Cream-Yellow Lower Balcony Half-Wall + Dark Iron Top Railing
         const balcWall = new THREE.Mesh(
           new THREE.BoxGeometry(4.8, 0.65, 0.18),
           creamYellowWallMat
@@ -818,7 +926,6 @@
       }
     }
 
-    // 4th Floor Rooftop Parapet & Staircase Tower (Mumty)
     const roofY = 4 * floorHeight;
     const parapet = new THREE.Mesh(
       new THREE.BoxGeometry(houseWidth + 0.4, 0.9, 0.28),
@@ -827,7 +934,6 @@
     parapet.position.set(0, roofY + 0.45, houseDepth / 2 + 0.12);
     houseGroup.add(parapet);
 
-    // Ground Floor Wooden Entrance Door & Steps
     const frontDoor = new THREE.Mesh(
       new THREE.BoxGeometry(2.2, 2.7, 0.25),
       new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.7 })
@@ -835,18 +941,16 @@
     frontDoor.position.set(0, 1.35, houseDepth / 2 + 0.08);
     houseGroup.add(frontDoor);
 
-    // Front Compound Gate Pillars
     [-3.6, 3.6].forEach(gx => {
       const gPillar = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.2, 0.75), creamYellowWallMat);
       gPillar.position.set(gx, 1.1, houseDepth / 2 + 4.8);
       houseGroup.add(gPillar);
 
-      const gCap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.9), constslabTrimMat);
+      const gCap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.9), slabTrimMat);
       gCap.position.set(gx, 2.25, houseDepth / 2 + 4.8);
       houseGroup.add(gCap);
     });
 
-    // Gentle Warm Porch Light (Low intensity so the cream-yellow facade never washes out!)
     const houseLight = new THREE.PointLight(0xfde68a, 0.85, 22);
     houseLight.position.set(0, 6.5, 11.5);
     houseGroup.add(houseLight);
@@ -859,7 +963,7 @@
     houseGroup.position.set(0, 0, -305);
     scene.add(houseGroup);
 
-    // --- PRANJAL WAITING OUTSIDE HER FRONT GATE (At Z = -293) ---
+    // --- PRANJAL WAITING OUTSIDE HER FRONT GATE ---
     function makeCharacter(jacketColor) {
       const g = new THREE.Group();
       const torso = new THREE.Mesh(
@@ -892,16 +996,96 @@
     pranjalGroup.position.set(0, 0, -293.5);
     scene.add(pranjalGroup);
 
-    // --- TRUCK DRIVING & MISSION 6 STATE ---
+    // --- TRUCK DRIVING, JOYSTICK & TOUCH CAMERA STATE ---
     let hasLanded = false;
     let isDelivered = false;
     let truckSpeed = 0;
     let truckHeading = 0;
 
     const keys = { w: false, a: false, s: false, d: false, shift: false };
+    let touchTurbo = false;
+    const joyInput = { x: 0, y: 0 };
+    let joyPointerId = null;
+
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    const btnTurbo = document.getElementById('btn-turbo');
+    const btnDeliver = document.getElementById('btn-deliver');
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width * 0.36;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const nx = dx / maxRadius;
+      const ny = dy / maxRadius;
+      joyInput.x = Math.abs(nx) < 0.08 ? 0 : nx;
+      joyInput.y = Math.abs(ny) < 0.08 ? 0 : ny;
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyInput.x = 0;
+      joyInput.y = 0;
+      joystickKnob.classList.remove('dragging');
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joystickZone.setPointerCapture(e.pointerId);
+      joystickKnob.classList.add('dragging');
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        updateJoystick(e.clientX, e.clientY);
+      }
+    });
+    joystickZone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        resetJoystick();
+      }
+    });
+    joystickZone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+
+    btnTurbo.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      touchTurbo = true;
+      btnTurbo.classList.add('active');
+    });
+    const releaseTurbo = (e) => {
+      e.stopPropagation();
+      touchTurbo = false;
+      btnTurbo.classList.remove('active');
+    };
+    btnTurbo.addEventListener('pointerup', releaseTurbo);
+    btnTurbo.addEventListener('pointerleave', releaseTurbo);
+    btnTurbo.addEventListener('pointercancel', releaseTurbo);
+
+    btnDeliver.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleDeliveryAction();
+    });
+
     let cameraAngle = { azimuth: 0, elevation: 0.3 };
     const cameraDistance = 10.5;
-    let isDragging = false, prevMouse = { x: 0, y: 0 };
+    let isDragging = false, prevPointer = { x: 0, y: 0 }, activeCamPointerId = null;
 
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
@@ -914,20 +1098,39 @@
       if (keys.hasOwnProperty(k)) keys[k] = false;
       if (k === 'shift') keys.shift = false;
     });
-    window.addEventListener('mousedown', (e) => { if (e.target === canvas) { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; } });
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      cameraAngle.azimuth -= (e.clientX - prevMouse.x) * 0.005;
-      cameraAngle.elevation = Math.max(0.12, Math.min(Math.PI / 2.3, cameraAngle.elevation + (e.clientY - prevMouse.y) * 0.005));
-      prevMouse = { x: e.clientX, y: e.clientY };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (activeCamPointerId !== null) return;
+      activeCamPointerId = e.pointerId;
+      isDragging = true;
+      prevPointer = { x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
     });
-    window.addEventListener('mouseup', () => { isDragging = false; });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDragging || e.pointerId !== activeCamPointerId) return;
+      cameraAngle.azimuth -= (e.clientX - prevPointer.x) * 0.005;
+      cameraAngle.elevation = Math.max(0.12, Math.min(Math.PI / 2.3, cameraAngle.elevation + (e.clientY - prevPointer.y) * 0.005));
+      prevPointer = { x: e.clientX, y: e.clientY };
+    });
+    const endCamDrag = (e) => {
+      if (e.pointerId === activeCamPointerId) {
+        isDragging = false;
+        activeCamPointerId = null;
+      }
+    };
+    canvas.addEventListener('pointerup', endCamDrag);
+    canvas.addEventListener('pointercancel', endCamDrag);
 
     function handleDeliveryAction() {
       if (!hasLanded || isDelivered) return;
       if (truckGroup.position.distanceTo(pranjalGroup.position) < 12.0) {
         isDelivered = true;
         truckSpeed = 0;
+        resetJoystick();
+        touchTurbo = false;
+        btnTurbo.classList.remove('active');
+        btnDeliver.classList.remove('ready');
+        btnDeliver.innerHTML = '✅ Delivered';
         document.getElementById('interact-prompt').style.display = 'none';
         document.getElementById('hud-title').innerText = "Unloading Cosmic Cargo Above Pranjal's House!";
 
@@ -939,8 +1142,8 @@
 
     function dodgeButton() {
       const btn = document.getElementById('btn-runaway');
-      const offsetX = (Math.random() - 0.5) * 240;
-      const offsetY = (Math.random() - 0.5) * 120;
+      const offsetX = (Math.random() - 0.5) * 200;
+      const offsetY = (Math.random() - 0.5) * 90;
       btn.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
     }
 
@@ -956,7 +1159,6 @@
       const delta = Math.min(clock.getDelta(), 0.1);
       const elapsed = clock.getElapsedTime();
 
-      // Phase 1: Quick Rocket Touchdown & Loading Cargo into Truck Bed
       if (!hasLanded) {
         rocketGroup.position.y = THREE.MathUtils.lerp(rocketGroup.position.y, 0.3, 3.8 * delta);
         landingFlame.scale.set(1, 0.8 + Math.sin(elapsed * 30) * 0.25, 1);
@@ -979,21 +1181,29 @@
         return;
       }
 
-      // Phase 2: Driving the Heavy Flatbed Truck down the 300m Highway
       if (!isDelivered) {
-        const maxSpeed = keys.shift ? 34.0 : 22.0;
-        if (keys.w) {
-          truckSpeed = THREE.MathUtils.lerp(truckSpeed, maxSpeed, 3.0 * delta);
-        } else if (keys.s) {
-          truckSpeed = THREE.MathUtils.lerp(truckSpeed, -9.0, 3.5 * delta);
+        const isTurbo = keys.shift || touchTurbo;
+        const maxSpeed = isTurbo ? 34.0 : 22.0;
+
+        // Forward/reverse: W/S or joystick Y (up on stick = forward)
+        const throttleAxis = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - joyInput.y;
+        const clampedThrottle = Math.max(-1, Math.min(1, throttleAxis));
+
+        if (clampedThrottle > 0.05) {
+          truckSpeed = THREE.MathUtils.lerp(truckSpeed, maxSpeed * clampedThrottle, 3.0 * delta);
+        } else if (clampedThrottle < -0.05) {
+          truckSpeed = THREE.MathUtils.lerp(truckSpeed, 9.0 * clampedThrottle, 3.5 * delta);
         } else {
           truckSpeed = THREE.MathUtils.lerp(truckSpeed, 0, 2.5 * delta);
         }
 
-        if (Math.abs(truckSpeed) > 0.5) {
+        // Steering: A/D or joystick X (left on stick = turn left)
+        const steerAxis = (keys.a ? 1 : 0) - (keys.d ? 1 : 0) - joyInput.x;
+        const clampedSteer = Math.max(-1, Math.min(1, steerAxis));
+
+        if (Math.abs(truckSpeed) > 0.5 && Math.abs(clampedSteer) > 0.01) {
           const steerDir = truckSpeed >= 0 ? 1 : -1;
-          if (keys.a) truckHeading += 1.25 * delta * steerDir;
-          if (keys.d) truckHeading -= 1.25 * delta * steerDir;
+          truckHeading += 1.25 * clampedSteer * delta * steerDir;
         }
 
         const forwardVec = new THREE.Vector3(-Math.sin(truckHeading), 0, -Math.cos(truckHeading));
@@ -1002,12 +1212,10 @@
         truckGroup.position.z = Math.max(-286, Math.min(18, truckGroup.position.z));
         truckGroup.rotation.y = truckHeading;
 
-        // Spin all 6 Truck Wheels
         for (const w of truckWheels) {
           w.rotation.x -= truckSpeed * delta * 1.4;
         }
 
-        // Keep Cosmic Cargo (Moon, Whole Stars & Nebula) nestled inside the Rear Flatbed of the Truck!
         const bedWorldPos = new THREE.Vector3(0, 1.35, 1.55).applyMatrix4(truckGroup.matrixWorld);
         cosmicCargoGroup.position.copy(bedWorldPos);
         cosmicCargoGroup.rotation.y = truckHeading;
@@ -1015,23 +1223,24 @@
         miniMoon.rotation.y += 0.6 * delta;
         miniStarsGroup.rotation.z += 0.8 * delta;
 
-        // Gently auto-align camera behind the truck while driving
         if (!isDragging && Math.abs(truckSpeed) > 1.5) {
           cameraAngle.azimuth = THREE.MathUtils.lerp(cameraAngle.azimuth, truckHeading, 2.5 * delta);
         }
 
-        // Update Distance to Pranjal's House
         const distToHouse = Math.max(0, Math.floor(truckGroup.position.distanceTo(pranjalGroup.position) - 8));
-        document.getElementById('house-dist').innerText = distToHouse > 0 ? distToHouse + 'm ahead' : 'At Gate! Press [E]';
+        document.getElementById('house-dist').innerText = distToHouse > 0 ? distToHouse + 'm ahead' : 'At Gate! Tap Deliver';
 
         const promptEl = document.getElementById('interact-prompt');
         if (truckGroup.position.distanceTo(pranjalGroup.position) < 12.0) {
           promptEl.style.display = 'block';
+          btnDeliver.classList.add('ready');
+          btnDeliver.innerHTML = '🚚 Deliver Now';
         } else {
           promptEl.style.display = 'none';
+          btnDeliver.classList.remove('ready');
+          btnDeliver.innerHTML = '🚚 Deliver';
         }
       } else {
-        // Phase 3: Unload from Truck Bed & Float Grandly Above Pranjal's 4-Floor Cream-Yellow House!
         const targetSkyPos = new THREE.Vector3(0, 19.5, -303);
         cosmicCargoGroup.position.lerp(targetSkyPos, 2.2 * delta);
         cosmicCargoGroup.rotation.y = THREE.MathUtils.lerp(cosmicCargoGroup.rotation.y, 0, 3.0 * delta);
@@ -1044,14 +1253,13 @@
         miniStarsGroup.rotation.z += 0.8 * delta;
       }
 
-      // Third-Person Truck Camera Update
       camera.position.set(
         truckGroup.position.x + cameraDistance * Math.sin(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation),
         truckGroup.position.y + 2.4 + cameraDistance * Math.sin(cameraAngle.elevation),
         truckGroup.position.z + cameraDistance * Math.cos(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation)
       );
       if (isDelivered) {
-        camera.lookAt(0, 10.5, -303); // Look up at her 4-floor cream-yellow house & floating gifts
+        camera.lookAt(0, 10.5, -303);
       } else {
         camera.lookAt(truckGroup.position.x, truckGroup.position.y + 1.8, truckGroup.position.z);
       }
