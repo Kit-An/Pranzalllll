@@ -2,45 +2,92 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Project Moonshot - Mission 1: TechSence First Chat</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: 'Segoe UI', system-ui, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
     #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
 
     /* HUD */
-    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 10; }
-    .badge { display: inline-block; padding: 5px 12px; background: rgba(0, 240, 255, 0.2); border: 1px solid #00f0ff; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #00f0ff; margin-bottom: 8px; transition: 0.3s; }
-    .mission-title { font-size: 22px; font-weight: 800; }
-    .mission-desc { font-size: 13px; color: #cbd5e1; margin-top: 4px; max-width: 340px; line-height: 1.4; }
+    #hud { position: absolute; top: 16px; left: 16px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 10; max-width: calc(100% - 32px); }
+    .badge { display: inline-block; padding: 4px 10px; background: rgba(0, 240, 255, 0.2); border: 1px solid #00f0ff; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #00f0ff; margin-bottom: 6px; transition: 0.3s; }
+    .mission-title { font-size: 20px; font-weight: 800; }
+    .mission-desc { font-size: 12px; color: #cbd5e1; margin-top: 4px; max-width: 340px; line-height: 1.35; }
 
     /* Navigation Bar */
-    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; }
-    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    #nav-bar { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; z-index: 25; flex-wrap: wrap; justify-content: flex-end; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
     .nav-link.active, .nav-link:hover { background: #0284c7; color: #fff; border-color: #38bdf8; }
 
-    /* Controls Guide */
+    /* Desktop Controls Guide */
     #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 16px; border-radius: 8px; color: #94a3b8; font-size: 12px; pointer-events: none; z-index: 10; }
     #controls-guide span { color: #38bdf8; font-weight: 700; }
 
-    /* Interact Prompt */
-    #interact-prompt { position: absolute; top: 62%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.92); border: 1px solid #38bdf8; padding: 10px 22px; border-radius: 25px; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 0 20px rgba(56, 189, 248, 0.45); display: none; z-index: 20; pointer-events: none; }
+    /* Mobile Touch Controls */
+    #joystick-zone {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      width: 120px;
+      height: 120px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      border-radius: 50%;
+      display: none;
+      z-index: 20;
+      backdrop-filter: blur(4px);
+    }
+    #joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      background: radial-gradient(circle, #38bdf8, #0284c7);
+      border: 2px solid #e0f2fe;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.6);
+      pointer-events: none;
+    }
+
+    /* Interact Prompt (Now Tappable!) */
+    #interact-prompt {
+      position: absolute;
+      top: 62%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid #38bdf8;
+      padding: 12px 24px;
+      border-radius: 28px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.55);
+      display: none;
+      z-index: 22;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.15s;
+    }
+    #interact-prompt:active { transform: translate(-50%, -50%) scale(0.95); }
     #interact-prompt kbd { background: #38bdf8; color: #0f172a; padding: 2px 7px; border-radius: 4px; font-weight: 800; margin-right: 6px; }
 
     /* Interactive Conversation Modal */
-    .modal-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 92%; max-width: 500px; background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 18px; padding: 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(56, 189, 248, 0.15); color: #f8fafc; display: none; z-index: 30; backdrop-filter: blur(16px); }
-    .dialogue-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-    .header-left { display: flex; align-items: center; gap: 12px; }
-    .npc-avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 22px; border: 2px solid #34d399; }
-    .npc-info h3 { font-size: 16px; font-weight: 700; color: #f8fafc; }
-    .npc-info p { font-size: 11px; color: #34d399; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
-    .close-x { background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 4px 8px; }
+    .modal-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 92%; max-width: 500px; max-height: 85vh; display: none; flex-direction: column; background: rgba(15, 23, 42, 0.97); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 18px; padding: 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(56, 189, 248, 0.15); color: #f8fafc; z-index: 30; backdrop-filter: blur(16px); touch-action: auto; }
+    .dialogue-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); flex-shrink: 0; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .npc-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 20px; border: 2px solid #34d399; }
+    .npc-info h3 { font-size: 15px; font-weight: 700; color: #f8fafc; }
+    .npc-info p { font-size: 10px; color: #34d399; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+    .close-x { background: transparent; border: none; color: #94a3b8; font-size: 22px; cursor: pointer; padding: 4px 10px; }
     .close-x:hover { color: #fff; }
 
     /* Chat History Stream */
-    #chat-box { max-height: 270px; overflow-y: auto; padding-right: 6px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { padding: 11px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; max-width: 86%; animation: popIn 0.25s ease-out; }
+    #chat-box { max-height: 36vh; overflow-y: auto; padding-right: 6px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; touch-action: pan-y; }
+    .msg { padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.45; max-width: 88%; animation: popIn 0.25s ease-out; }
     @keyframes popIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
@@ -50,15 +97,27 @@
     .speaker-name { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; opacity: 0.85; }
 
     /* Reply Options Area */
-    #reply-options { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px; }
-    .reply-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 2px; }
-    .reply-btn { background: rgba(2, 132, 199, 0.2); border: 1px solid #38bdf8; color: #f8fafc; padding: 11px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: space-between; }
-    .reply-btn:hover { background: #0284c7; color: #fff; box-shadow: 0 0 15px rgba(56, 189, 248, 0.35); }
-    .reply-btn span.arrow { color: #38bdf8; font-weight: 800; }
+    #reply-options { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 12px; flex-shrink: 0; }
+    .reply-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 2px; }
+    .reply-btn { background: rgba(2, 132, 199, 0.25); border: 1px solid #38bdf8; color: #f8fafc; padding: 12px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .reply-btn:hover, .reply-btn:active { background: #0284c7; color: #fff; box-shadow: 0 0 15px rgba(56, 189, 248, 0.35); }
+    .reply-btn span.arrow { color: #38bdf8; font-weight: 800; flex-shrink: 0; }
     .reply-btn:hover span.arrow { color: #fff; }
 
-    .btn-next-mission { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px 18px; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; text-decoration: none; text-align: center; display: none; box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); transition: 0.2s; }
+    .btn-next-mission { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 13px 18px; border-radius: 10px; font-weight: 800; font-size: 13.5px; cursor: pointer; text-decoration: none; text-align: center; display: none; box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); transition: 0.2s; }
     .btn-next-mission:hover { filter: brightness(1.1); }
+
+    /* Mobile Responsive Adjustments */
+    @media (max-width: 768px) {
+      #hud { top: 54px; left: 14px; }
+      .mission-title { font-size: 17px; }
+      .mission-desc { font-size: 11.5px; max-width: 280px; }
+      #nav-bar { top: 12px; right: 12px; left: 12px; justify-content: flex-start; }
+      #controls-guide { display: none; }
+      #joystick-zone { display: block; }
+      #interact-prompt { top: auto; bottom: 48px; left: auto; right: 20px; transform: none; }
+      #interact-prompt:active { transform: scale(0.95); }
+    }
   </style>
 </head>
 <body>
@@ -68,7 +127,7 @@
   <div id="hud">
     <div class="badge" id="hud-badge">Mission 1 of 5 &bull; TechSence Pre-Classes</div>
     <div class="mission-title" id="hud-title">First Day at TechSence</div>
-    <div class="mission-desc" id="hud-desc">Walk up to your classmate Utsav in the computer lab and press [E] to chat with him.</div>
+    <div class="mission-desc" id="hud-desc">Walk up to your classmate Utsav in the computer lab and talk to him.</div>
   </div>
 
   <div id="nav-bar">
@@ -81,7 +140,13 @@
     <span>[W, A, S, D]</span> Move &bull; <span>[Shift]</span> Sprint &bull; <span>[Mouse Drag]</span> Look Around &bull; <span>[E]</span> Talk to Utsav
   </div>
 
-  <div id="interact-prompt"><kbd>E</kbd> Talk to Utsav</div>
+  <!-- Mobile Virtual Joystick -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Tappable / Keyboard Interact Prompt -->
+  <div id="interact-prompt" onclick="openDialogue()"><kbd>E</kbd> Talk to Utsav</div>
 
   <!-- Interactive Chat Modal with Utsav -->
   <div id="dialogue-modal" class="modal-card">
@@ -210,10 +275,9 @@
     }
 
     function openDialogue() {
-      document.getElementById('dialogue-modal').style.display = 'block';
+      document.getElementById('dialogue-modal').style.display = 'flex';
       document.getElementById('interact-prompt').style.display = 'none';
 
-      // Start conversation if it hasn't started yet
       if (chatStep === 0) {
         chatStep = 1;
         appendMessage('utsav', "Yo bro! Welcome to TechSence pre-classes before university starts. This lab is packed! Which stream are you in?");
@@ -253,7 +317,6 @@
       document.getElementById('reply-prompt-label').style.display = 'none';
       document.getElementById('btn-next').style.display = 'block';
 
-      // Update HUD to reflect Mission 1 Completed
       const badge = document.getElementById('hud-badge');
       badge.innerText = "MISSION 1 COMPLETE";
       badge.style.background = "rgba(16, 185, 129, 0.25)";
@@ -267,12 +330,101 @@
       document.getElementById('dialogue-modal').style.display = 'none';
     }
 
-    // --- CONTROLS & MOVEMENT ---
+    // --- KEYBOARD, MOUSE & TOUCH CONTROLS ---
     const keys = { w: false, a: false, s: false, d: false, shift: false };
     let cameraAngle = { azimuth: 0, elevation: 0.35 };
     const cameraDistance = 4.8;
     let isDragging = false, prevMouse = { x: 0, y: 0 };
 
+    // Joystick State
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyActive = false, joyTouchId = null;
+    let joyInput = { x: 0, z: 0, power: 0 };
+
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const touch = e.changedTouches[0];
+      joyTouchId = touch.identifier;
+      joyActive = true;
+      updateJoystick(touch.clientX, touch.clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+        }
+      }
+    }, { passive: false });
+
+    function resetJoystick(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          joyActive = false;
+          joyTouchId = null;
+          joyInput = { x: 0, z: 0, power: 0 };
+          joyKnob.style.transform = `translate(-50%, -50%)`;
+        }
+      }
+    }
+    joyZone.addEventListener('touchend', resetJoystick);
+    joyZone.addEventListener('touchcancel', resetJoystick);
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width / 2 - 20;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance > maxRadius) {
+        dx = (dx / distance) * maxRadius;
+        dy = (dy / distance) * maxRadius;
+      }
+
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joyInput.x = dx / maxRadius;
+      joyInput.z = dy / maxRadius;
+      joyInput.power = Math.min(distance / maxRadius, 1);
+    }
+
+    // Touch Camera Look on Canvas
+    let camTouchId = null, prevTouch = { x: 0, y: 0 };
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.changedTouches.length > 0 && camTouchId === null) {
+        const touch = e.changedTouches[0];
+        camTouchId = touch.identifier;
+        prevTouch = { x: touch.clientX, y: touch.clientY };
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const touch = e.changedTouches[i];
+        if (touch.identifier === camTouchId) {
+          cameraAngle.azimuth -= (touch.clientX - prevTouch.x) * 0.007;
+          cameraAngle.elevation = Math.max(0.1, Math.min(Math.PI / 2.3, cameraAngle.elevation + (touch.clientY - prevTouch.y) * 0.007));
+          prevTouch = { x: touch.clientX, y: touch.clientY };
+        }
+      }
+    }, { passive: true });
+
+    function endCamTouch(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === camTouchId) {
+          camTouchId = null;
+        }
+      }
+    }
+    canvas.addEventListener('touchend', endCamTouch);
+    canvas.addEventListener('touchcancel', endCamTouch);
+
+    // Desktop Keyboard & Mouse
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       if (keys.hasOwnProperty(k)) keys[k] = true;
@@ -301,14 +453,21 @@
       const delta = clock.getDelta();
       beacon.rotation.y += 1.8 * delta;
 
-      const moveSpeed = keys.shift ? 7.5 : 4.2;
+      const isSprinting = keys.shift || joyInput.power > 0.82;
+      const moveSpeed = isSprinting ? 7.5 : 4.2;
       const moveDir = new THREE.Vector3();
+
       if (keys.w) moveDir.z -= 1;
       if (keys.s) moveDir.z += 1;
       if (keys.a) moveDir.x -= 1;
       if (keys.d) moveDir.x += 1;
 
-      if (moveDir.lengthSq() > 0 && document.getElementById('dialogue-modal').style.display !== 'block') {
+      if (joyActive) {
+        moveDir.x += joyInput.x;
+        moveDir.z += joyInput.z;
+      }
+
+      if (moveDir.lengthSq() > 0.01 && document.getElementById('dialogue-modal').style.display !== 'flex') {
         moveDir.normalize();
         const forward = new THREE.Vector3(-Math.sin(cameraAngle.azimuth), 0, -Math.cos(cameraAngle.azimuth));
         const right = new THREE.Vector3(-forward.z, 0, forward.x);
@@ -318,7 +477,8 @@
       }
 
       const dist = playerGroup.position.distanceTo(utsavGroup.position);
-      document.getElementById('interact-prompt').style.display = (dist < 3.4 && document.getElementById('dialogue-modal').style.display !== 'block') ? 'block' : 'none';
+      const modalOpen = document.getElementById('dialogue-modal').style.display === 'flex';
+      document.getElementById('interact-prompt').style.display = (dist < 3.4 && !modalOpen) ? 'block' : 'none';
 
       camera.position.set(
         playerGroup.position.x + cameraDistance * Math.sin(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation),
@@ -327,9 +487,6 @@
       );
       camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.2, playerGroup.position.z);
       renderer.render(scene, camera);
-
-
-      
     }
 
     window.addEventListener('resize', () => {
