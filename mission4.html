@@ -2,37 +2,142 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Project Moonshot - Mission 4: The Moon Reel & Space Order</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #050814; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #050814; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; touch-action: none; }
+    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
     /* HUD */
-    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; z-index: 10; }
+    #hud { position: absolute; top: 16px; left: 16px; right: 16px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; z-index: 10; }
     .badge { display: inline-block; padding: 5px 12px; background: rgba(168, 85, 247, 0.25); border: 1px solid #a855f7; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #d8b4fe; margin-bottom: 8px; box-shadow: 0 0 15px rgba(168, 85, 247, 0.3); transition: 0.3s; }
     .mission-title { font-size: 22px; font-weight: 800; }
     .mission-desc { font-size: 13px; color: #e2e8f0; margin-top: 4px; max-width: 400px; line-height: 1.45; }
 
     /* Navigation Bar */
-    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; flex-wrap: wrap; }
-    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    #nav-bar { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; z-index: 25; flex-wrap: wrap; max-width: 340px; justify-content: flex-end; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
     .nav-link.active, .nav-link:hover { background: #9333ea; color: #fff; border-color: #c084fc; }
 
     /* Controls Guide */
-    #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; }
+    #controls-guide { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; white-space: nowrap; }
     #controls-guide span { color: #c084fc; font-weight: 700; }
 
+    /* Virtual Joystick (Shown when walking out of bed) */
+    #joystick-zone {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border: 2px solid rgba(168, 85, 247, 0.65);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(168, 85, 247, 0.25);
+      backdrop-filter: blur(8px);
+      z-index: 22;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    #joystick-zone:active { cursor: grabbing; }
+    #joystick-zone::before {
+      content: '';
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1px dashed rgba(216, 180, 254, 0.35);
+      pointer-events: none;
+    }
+    #joystick-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #e9d5ff, #7c3aed);
+      border: 2px solid #f3e8ff;
+      box-shadow: 0 4px 15px rgba(124, 58, 237, 0.75);
+      transform: translate(0px, 0px);
+      transition: transform 0.08s ease-out;
+      pointer-events: none;
+    }
+    #joystick-knob.dragging {
+      transition: none;
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+      border-color: #e0f2fe;
+      box-shadow: 0 4px 18px rgba(2, 132, 199, 0.85);
+    }
+
+    /* Touch Action & Sprint Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      z-index: 22;
+      touch-action: none;
+    }
+    .touch-btn {
+      border: 2px solid rgba(192, 132, 252, 0.75);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f3e8ff;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: transform 0.12s, background 0.15s;
+      touch-action: none;
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: #7c3aed;
+      color: #fff;
+      transform: scale(0.95);
+    }
+    #btn-action {
+      min-width: 112px;
+      height: 54px;
+      padding: 0 16px;
+      border-radius: 27px;
+      background: linear-gradient(135deg, #7c3aed, #9333ea);
+      border-color: #e9d5ff;
+      color: #fff;
+      font-size: 12.5px;
+      display: flex;
+    }
+    #btn-sprint {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #7dd3fc;
+      display: none;
+    }
+    #btn-sprint.active {
+      background: #0284c7;
+      color: #fff;
+    }
+
     /* Interact Prompt */
-    #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 1.5px solid #a855f7; padding: 11px 24px; border-radius: 25px; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 0 25px rgba(168, 85, 247, 0.55); display: none; z-index: 20; pointer-events: none; animation: floatPulse 1.3s infinite alternate; }
+    #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 1.5px solid #a855f7; padding: 11px 24px; border-radius: 25px; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 0 25px rgba(168, 85, 247, 0.55); display: none; z-index: 20; pointer-events: none; animation: floatPulse 1.3s infinite alternate; max-width: 90vw; text-align: center; }
     @keyframes floatPulse { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -54%) scale(1.04); } }
     #interact-prompt kbd { background: #a855f7; color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: 800; margin-right: 6px; }
 
     /* Toast Banner */
-    #rocket-toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: rgba(2, 132, 199, 0.95); border: 1px solid #38bdf8; color: #fff; padding: 10px 24px; border-radius: 30px; font-size: 13.5px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 20px rgba(56, 189, 248, 0.5); display: none; z-index: 25; pointer-events: none; }
+    #rocket-toast { position: absolute; top: 105px; left: 50%; transform: translateX(-50%); background: rgba(2, 132, 199, 0.95); border: 1px solid #38bdf8; color: #fff; padding: 10px 20px; border-radius: 30px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 20px rgba(56, 189, 248, 0.5); display: none; z-index: 25; pointer-events: none; max-width: 92vw; text-align: center; }
 
-    /* INSTAGRAM DARK-MODE DM MODAL (Matches Screenshot Exactly) */
+    /* INSTAGRAM DARK-MODE DM MODAL */
     .ig-modal {
       position: absolute;
       top: 50%;
@@ -40,6 +145,7 @@
       transform: translate(-50%, -50%);
       width: 94%;
       max-width: 430px;
+      max-height: 88dvh;
       background: #0b0e14;
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 24px;
@@ -47,6 +153,7 @@
       box-shadow: 0 25px 65px rgba(0, 0, 0, 0.95), 0 0 40px rgba(147, 51, 234, 0.3);
       color: #f8fafc;
       display: none;
+      flex-direction: column;
       z-index: 30;
     }
 
@@ -58,6 +165,7 @@
       padding: 14px 16px 10px;
       background: #0b0e14;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
     }
     .ig-user { display: flex; align-items: center; gap: 10px; }
     .ig-avatar {
@@ -74,10 +182,10 @@
     .ig-name-wrap h3 { font-size: 14.5px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 4px; }
     .ig-name-wrap p { font-size: 11px; color: #9ca3af; }
     .ig-icons { display: flex; align-items: center; gap: 14px; color: #fff; font-size: 16px; }
-    .close-x { background: transparent; border: none; color: #9ca3af; font-size: 20px; cursor: pointer; line-height: 1; }
+    .close-x { background: transparent; border: none; color: #9ca3af; font-size: 22px; cursor: pointer; line-height: 1; padding: 2px 6px; }
     .close-x:hover { color: #fff; }
 
-    /* Pinned Banner from Screenshot */
+    /* Pinned Banner */
     .ig-pinned {
       background: #12161f;
       padding: 8px 16px;
@@ -88,13 +196,17 @@
       gap: 8px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       font-weight: 600;
+      flex-shrink: 0;
     }
     .ig-pinned span.pin-icon { font-size: 12px; transform: rotate(-25deg); display: inline-block; }
 
     /* Chat Stream Container */
     #chat-box {
-      height: 340px;
+      flex: 1;
+      min-height: 180px;
+      max-height: 340px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 14px 14px 10px;
       display: flex;
       flex-direction: column;
@@ -102,7 +214,7 @@
       background: #0b0e14;
     }
 
-    /* Shared Moon Reel Card (Only a Reel!) */
+    /* Shared Moon Reel Card */
     .reel-bubble {
       align-self: flex-start;
       width: 215px;
@@ -212,13 +324,14 @@
       background: #12161f;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
       padding: 12px 14px;
+      flex-shrink: 0;
     }
     .reply-label { font-size: 10.5px; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 6px; }
     .reply-btn {
       background: linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(147, 51, 234, 0.28));
       border: 1px solid #a855f7;
       color: #fff;
-      padding: 10px 14px;
+      padding: 11px 14px;
       border-radius: 18px;
       font-size: 13px;
       font-weight: 600;
@@ -228,10 +341,21 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       width: 100%;
     }
-    .reply-btn:hover { background: #7c3aed; box-shadow: 0 0 15px rgba(168, 85, 247, 0.45); }
-    .reply-btn span.send-tag { color: #d8b4fe; font-weight: 800; font-size: 12px; }
+    .reply-btn:hover, .reply-btn:active { background: #7c3aed; box-shadow: 0 0 15px rgba(168, 85, 247, 0.45); }
+    .reply-btn span.send-tag { color: #d8b4fe; font-weight: 800; font-size: 12px; flex-shrink: 0; }
+
+    @media (max-width: 768px) {
+      #controls-guide { display: none; }
+      #hud { top: 56px; left: 14px; right: 14px; }
+      .mission-title { font-size: 18px; }
+      .mission-desc { font-size: 12px; max-width: 100%; }
+      #nav-bar { top: 10px; left: 10px; right: 10px; max-width: none; justify-content: flex-start; gap: 4px; }
+      .nav-link { padding: 5px 8px; font-size: 10px; }
+      #interact-prompt { top: 62%; font-size: 12.5px; padding: 9px 16px; }
+    }
   </style>
 </head>
 <body>
@@ -241,7 +365,7 @@
   <div id="hud">
     <div class="badge" id="hud-badge">Mission 4 of 5 &bull; Late Night in Bed</div>
     <div class="mission-title" id="hud-title">Chilling in Blanket &amp; Watching YouTube</div>
-    <div class="mission-desc" id="hud-desc">You're in bed under your blanket watching YouTube when Pranjal sends you a Reel of the Moon! Press [E] to open the chat.</div>
+    <div class="mission-desc" id="hud-desc">You're in bed under your blanket watching YouTube when Pranjal sends you a Reel of the Moon! Tap Open Chat or press [E].</div>
   </div>
 
   <div id="nav-bar">
@@ -252,15 +376,26 @@
     <a href="mission5.html" class="nav-link">M5: Space</a>
   </div>
 
-  <div id="rocket-toast">🚀 "Okayy honeyy down to it 🫡" — Walk out to your Balcony Rocket &amp; press [E] to bring the Moon, Whole Stars &amp; Nebula!</div>
+  <div id="rocket-toast">🚀 "Okayy honeyy down to it 🫡" — Walk out to your Balcony Rocket &amp; tap Board Rocket / press [E]!</div>
+
+  <!-- Virtual Joystick for Walking After Getting Up -->
+  <div id="joystick-zone" title="Drag to Walk">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Touch Action & Sprint Buttons -->
+  <div id="touch-controls">
+    <button id="btn-sprint" class="touch-btn" type="button">Sprint<br>⚡</button>
+    <button id="btn-action" class="touch-btn" type="button">📱 Open DM</button>
+  </div>
 
   <div id="controls-guide">
-    <span>[Mouse Drag]</span> Look Around &bull; <span>[E]</span> Open Pranjal's Reel / Board Rocket &bull; <span>[W, A, S, D]</span> Walk (After Getting Up)
+    <span>[Drag]</span> Look Around &bull; <span>[E]</span> Open Pranjal's Reel / Board Rocket &bull; <span>[W, A, S, D / Joystick]</span> Walk
   </div>
 
   <div id="interact-prompt"><kbd>E</kbd> <span id="prompt-text">📱 Open Pranjal's Reel &amp; DM</span></div>
 
-  <!-- INSTAGRAM DM MODAL (Exact Screenshot Conversation) -->
+  <!-- INSTAGRAM DM MODAL -->
   <div id="dialogue-modal" class="ig-modal">
     <div class="ig-header">
       <div class="ig-user">
@@ -273,7 +408,7 @@
       <div class="ig-icons">
         <span>📞</span>
         <span>📹</span>
-        <button class="close-x" onclick="closeDialogue()">&times;</button>
+        <button class="close-x" type="button" onclick="closeDialogue()">&times;</button>
       </div>
     </div>
 
@@ -489,7 +624,7 @@
     rocketGroup.visible = false;
     scene.add(rocketGroup);
 
-    // --- 3D FLOATING NAMETAG GENERATOR (Borderless, Small, Semi-Transparent) ---
+    // --- 3D FLOATING NAMETAG GENERATOR ---
     function createNameTag(nameText, subText, accentColor = '#38bdf8') {
       const c = document.createElement('canvas');
       c.width = 440;
@@ -573,13 +708,30 @@
     playerGroup.visible = false;
     scene.add(playerGroup);
 
-    // --- EXACT SCREENSHOT CONVERSATION FLOW ---
+    // --- CONVERSATION FLOW ---
     let inBed = true;
     let chatStep = 0;
     let rocketUnlocked = false;
     let isLaunching = false;
     const chatBox = document.getElementById('chat-box');
     const buttonsContainer = document.getElementById('buttons-container');
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    const btnSprint = document.getElementById('btn-sprint');
+    const btnAction = document.getElementById('btn-action');
+
+    function syncMobileMovementUI() {
+      if (!inBed && !isLaunching) {
+        joystickZone.style.display = 'flex';
+        btnSprint.style.display = 'flex';
+      } else {
+        joystickZone.style.display = 'none';
+        btnSprint.style.display = 'none';
+        resetJoystick();
+        touchSprint = false;
+        btnSprint.classList.remove('active');
+      }
+    }
 
     function scrollChat() {
       chatBox.scrollTop = chatBox.scrollHeight;
@@ -630,30 +782,28 @@
       buttonsContainer.innerHTML = '';
       const btn = document.createElement('button');
       btn.className = 'reply-btn';
+      btn.type = 'button';
       btn.innerHTML = `<span>${label}</span> <span class="send-tag">Send &rarr;</span>`;
       btn.onclick = callback;
       buttonsContainer.appendChild(btn);
     }
 
     function openReelModal() {
-      document.getElementById('dialogue-modal').style.display = 'block';
+      document.getElementById('dialogue-modal').style.display = 'flex';
       document.getElementById('interact-prompt').style.display = 'none';
 
       if (chatStep === 0) {
         chatStep = 1;
-        // 1. She sends ONLY the Reel of the Moon first + WDYEM😨 context
         addReelOnlyCard();
         setReplyOption("Im at home but at moon if that make sense", step2_AtHomeButAtMoon);
       }
     }
 
     function step2_AtHomeButAtMoon() {
-      // You send: "Im at home but at moon if that make sense"
       addIGMessage({ side: 'you', text: "Im at home but at moon if that make sense" });
       buttonsContainer.innerHTML = '';
 
       setTimeout(() => {
-        // Pranzal replies to your message with 😭😭
         addIGMessage({
           side: 'them',
           text: "😭😭",
@@ -665,14 +815,12 @@
     }
 
     function step3_AnythingMoreFromSpace() {
-      // You send 🥲🥲🥲 and "Anything more you need from space honey ?"
       addIGMessage({ side: 'you', text: "🥲🥲🥲", emojiOnly: true });
       addIGMessage({ side: 'you', text: "Anything more you need from space honey ?" });
       buttonsContainer.innerHTML = '';
 
       setTimeout(() => {
         addNewMessagesDivider();
-        // Pranzal replies: "The stars and nebula"
         addIGMessage({
           side: 'them',
           text: "The stars and nebula",
@@ -683,22 +831,18 @@
     }
 
     function step4_WholeOrPieces() {
-      // You send: "Hmm whole or pieces?"
       addIGMessage({ side: 'you', text: "Hmm whole or pieces?" });
       buttonsContainer.innerHTML = '';
 
       setTimeout(() => {
-        // Pranzal replies: "Wholeeeee"
         addIGMessage({ side: 'them', text: "Wholeeeee" });
         setReplyOption("Okayy honeyy down to it🫡", step5_DownToIt);
       }, 450);
     }
 
     function step5_DownToIt() {
-      // You send: "Okayy honeyy down to it🫡"
       addIGMessage({ side: 'you', text: "Okayy honeyy down to it🫡" });
 
-      // Hop out of bed and unlock Balcony Rocket!
       inBed = false;
       inBedHead.visible = false;
       blanketMesh.scale.z = 0.55;
@@ -709,6 +853,7 @@
 
       rocketUnlocked = true;
       rocketGroup.visible = true;
+      syncMobileMovementUI();
 
       const badge = document.getElementById('hud-badge');
       badge.innerText = "MISSION UPDATED: MOON + WHOLE STARS + NEBULA";
@@ -716,7 +861,7 @@
       badge.style.borderColor = "#00f0ff";
       badge.style.color = "#00f0ff";
       document.getElementById('hud-title').innerText = "Board Your Balcony Rocket!";
-      document.getElementById('hud-desc').innerText = "Walk out to the balcony launchpad and press [E] to bring Pranjal the Moon, the Whole Stars, and the Whole Nebula!";
+      document.getElementById('hud-desc').innerText = "Walk out to the balcony launchpad and tap Board Rocket or press [E] to bring Pranjal the Moon, the Whole Stars, and the Whole Nebula!";
 
       document.getElementById('reply-prompt-label').innerText = "Order Confirmed:";
       setReplyOption("🚀 Hop Out of Bed & Launch to Space!", () => {
@@ -731,11 +876,86 @@
       document.getElementById('dialogue-modal').style.display = 'none';
     }
 
-    // --- CONTROLS & CAMERA ---
+    // --- CONTROLS, JOYSTICK & TOUCH CAMERA ---
     const keys = { w: false, a: false, s: false, d: false, shift: false };
+    let touchSprint = false;
+    const joyInput = { x: 0, y: 0 };
+    let joyPointerId = null;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width * 0.36;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const nx = dx / maxRadius;
+      const ny = dy / maxRadius;
+      joyInput.x = Math.abs(nx) < 0.08 ? 0 : nx;
+      joyInput.y = Math.abs(ny) < 0.08 ? 0 : ny;
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyInput.x = 0;
+      joyInput.y = 0;
+      joystickKnob.classList.remove('dragging');
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joystickZone.setPointerCapture(e.pointerId);
+      joystickKnob.classList.add('dragging');
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        updateJoystick(e.clientX, e.clientY);
+      }
+    });
+    joystickZone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        resetJoystick();
+      }
+    });
+    joystickZone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+
+    btnSprint.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      touchSprint = true;
+      btnSprint.classList.add('active');
+    });
+    const releaseSprint = (e) => {
+      e.stopPropagation();
+      touchSprint = false;
+      btnSprint.classList.remove('active');
+    };
+    btnSprint.addEventListener('pointerup', releaseSprint);
+    btnSprint.addEventListener('pointerleave', releaseSprint);
+    btnSprint.addEventListener('pointercancel', releaseSprint);
+
+    btnAction.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleAction();
+    });
+
     let cameraAngle = { azimuth: -0.45, elevation: 0.38 };
     const cameraDistance = 5.4;
-    let isDragging = false, prevMouse = { x: 0, y: 0 };
+    let isDragging = false, prevPointer = { x: 0, y: 0 }, activeCamPointerId = null;
 
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
@@ -748,14 +968,28 @@
       if (keys.hasOwnProperty(k)) keys[k] = false;
       if (k === 'shift') keys.shift = false;
     });
-    window.addEventListener('mousedown', (e) => { if (e.target === canvas) { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; } });
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      cameraAngle.azimuth -= (e.clientX - prevMouse.x) * 0.005;
-      cameraAngle.elevation = Math.max(0.12, Math.min(Math.PI / 2.3, cameraAngle.elevation + (e.clientY - prevMouse.y) * 0.005));
-      prevMouse = { x: e.clientX, y: e.clientY };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (activeCamPointerId !== null) return;
+      activeCamPointerId = e.pointerId;
+      isDragging = true;
+      prevPointer = { x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
     });
-    window.addEventListener('mouseup', () => { isDragging = false; });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDragging || e.pointerId !== activeCamPointerId) return;
+      cameraAngle.azimuth -= (e.clientX - prevPointer.x) * 0.006;
+      cameraAngle.elevation = Math.max(0.12, Math.min(Math.PI / 2.3, cameraAngle.elevation + (e.clientY - prevPointer.y) * 0.006));
+      prevPointer = { x: e.clientX, y: e.clientY };
+    });
+    const endCamDrag = (e) => {
+      if (e.pointerId === activeCamPointerId) {
+        isDragging = false;
+        activeCamPointerId = null;
+      }
+    };
+    canvas.addEventListener('pointerup', endCamDrag);
+    canvas.addEventListener('pointercancel', endCamDrag);
 
     function handleAction() {
       if (isLaunching) return;
@@ -766,12 +1000,14 @@
       if (rocketUnlocked && playerGroup.position.distanceTo(padGroup.position) < 5.2) {
         isLaunching = true;
         playerGroup.visible = false;
+        syncMobileMovementUI();
+        btnAction.style.display = 'none';
         document.getElementById('interact-prompt').style.display = 'none';
         document.getElementById('hud-title').innerText = "Liftoff! Heading for Stars, Nebula & The Moon...";
         setTimeout(() => {
           window.location.href = "mission5.html";
         }, 2500);
-      } else if (playerGroup.position.distanceTo(bedGroup.position) < 4.5) {
+      } else {
         openReelModal();
       }
     }
@@ -797,19 +1033,18 @@
         return;
       }
 
-      if (!inBed && document.getElementById('dialogue-modal').style.display !== 'block') {
-        const moveSpeed = keys.shift ? 8.0 : 4.5;
-        const moveDir = new THREE.Vector3();
-        if (keys.w) moveDir.z -= 1;
-        if (keys.s) moveDir.z += 1;
-        if (keys.a) moveDir.x -= 1;
-        if (keys.d) moveDir.x += 1;
+      if (!inBed && document.getElementById('dialogue-modal').style.display !== 'flex') {
+        const moveSpeed = (keys.shift || touchSprint) ? 8.0 : 4.5;
+        const inputX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joyInput.x;
+        const inputZ = (keys.s ? 1 : 0) - (keys.w ? 1 : 0) + joyInput.y;
+        const moveDir = new THREE.Vector3(inputX, 0, inputZ);
 
-        if (moveDir.lengthSq() > 0) {
-          moveDir.normalize();
+        if (moveDir.lengthSq() > 0.01) {
+          if (moveDir.length() > 1) moveDir.normalize();
           const forward = new THREE.Vector3(-Math.sin(cameraAngle.azimuth), 0, -Math.cos(cameraAngle.azimuth));
           const right = new THREE.Vector3(-forward.z, 0, forward.x);
-          const motion = new THREE.Vector3().addScaledVector(forward, -moveDir.z).addScaledVector(right, moveDir.x).normalize();
+          const motion = new THREE.Vector3().addScaledVector(forward, -moveDir.z).addScaledVector(right, moveDir.x);
+          if (motion.lengthSq() > 1) motion.normalize();
 
           playerGroup.position.addScaledVector(motion, moveSpeed * delta);
           playerGroup.position.x = Math.max(-7.2, Math.min(10.0, playerGroup.position.x));
@@ -822,16 +1057,25 @@
 
       const promptEl = document.getElementById('interact-prompt');
       const promptTxt = document.getElementById('prompt-text');
-      if (document.getElementById('dialogue-modal').style.display === 'block') {
+      const isModalOpen = document.getElementById('dialogue-modal').style.display === 'flex';
+
+      if (isModalOpen) {
         promptEl.style.display = 'none';
+        btnAction.style.display = 'none';
       } else if (inBed) {
         promptEl.style.display = 'block';
         promptTxt.innerText = '📱 Open Reel Sent by Pranjal';
+        btnAction.style.display = 'flex';
+        btnAction.innerHTML = '📱 Open DM';
       } else if (rocketUnlocked && playerGroup.position.distanceTo(padGroup.position) < 5.2) {
         promptEl.style.display = 'block';
         promptTxt.innerText = '🚀 Board Rocket (Collect Whole Stars, Nebula & Moon!)';
+        btnAction.style.display = 'flex';
+        btnAction.innerHTML = '🚀 Launch';
       } else {
         promptEl.style.display = 'none';
+        btnAction.style.display = 'flex';
+        btnAction.innerHTML = '📱 Open DM';
       }
 
       const focusTarget = inBed ? new THREE.Vector3(-3.2, 1.2, 1.8) : playerGroup.position;
