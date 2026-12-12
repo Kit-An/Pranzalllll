@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Moonshot - Mission 2: The First Text</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: 'Segoe UI', system-ui, sans-serif; }
+    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+
+    /* HUD */
+    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 10; }
+    .badge { display: inline-block; padding: 5px 12px; background: rgba(236, 72, 153, 0.2); border: 1px solid #ec4899; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #f472b6; margin-bottom: 8px; }
+    .mission-title { font-size: 22px; font-weight: 800; }
+    .mission-desc { font-size: 13px; color: #cbd5e1; margin-top: 4px; max-width: 360px; line-height: 1.4; }
+
+    /* Navigation Bar */
+    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    .nav-link.active, .nav-link:hover { background: #db2777; color: #fff; border-color: #f472b6; }
+
+    /* Controls Guide */
+    #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 16px; border-radius: 8px; color: #94a3b8; font-size: 12px; pointer-events: none; z-index: 10; }
+    #controls-guide span { color: #f472b6; font-weight: 700; }
+
+    /* Smartphone DM Modal */
+    .modal-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 390px; background: rgba(15, 23, 42, 0.96); border: 1px solid #ec4899; border-radius: 18px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(236, 72, 153, 0.25); color: #f8fafc; display: none; z-index: 30; backdrop-filter: blur(16px); }
+    .dialogue-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .npc-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #db2777, #f472b6); display: flex; align-items: center; justify-content: center; font-size: 20px; border: 2px solid #f472b6; }
+    .npc-info h3 { font-size: 16px; font-weight: 700; }
+    .npc-info p { font-size: 11px; color: #f472b6; text-transform: uppercase; letter-spacing: 1px; }
+
+    .sys-note { font-size: 11px; color: #94a3b8; text-align: center; margin-bottom: 12px; font-style: italic; }
+    .chat-bubble { padding: 10px 14px; border-radius: 14px; font-size: 13px; line-height: 1.45; margin-bottom: 10px; max-width: 86%; }
+    .chat-you { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; margin-left: auto; border-bottom-right-radius: 2px; }
+    .chat-them { background: #1e293b; color: #f8fafc; border-bottom-left-radius: 2px; border: 1px solid rgba(236, 72, 153, 0.35); }
+    .sender-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px; display: block; opacity: 0.85; }
+
+    .modal-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+    .btn-action { background: #db2777; color: #fff; border: none; padding: 11px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; width: 100%; text-align: center; }
+    .btn-action:hover { background: #be185d; }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud">
+    <div class="badge">Mission 2 of 5 &bull; Campus Courtyard</div>
+    <div class="mission-title">The Wingman's Drop</div>
+    <div class="mission-desc">Parkour up the courtyard benches &amp; crates using [Spacebar] to grab Pranjal's ID on the roof and text her first!</div>
+  </div>
+
+  <div id="nav-bar">
+    <a href="mission1.html" class="nav-link">M1: Lab</a>
+    <a href="mission2.html" class="nav-link active">M2: Courtyard</a>
+    <a href="mission3.html" class="nav-link">M3: Dashain Ride</a>
+  </div>
+
+  <div id="controls-guide">
+    <span>[W, A, S, D]</span> Move &bull; <span>[Spacebar]</span> Jump Up Platforms &bull; <span>[Shift]</span> Sprint &bull; <span>[Mouse Drag]</span> Orbit
+  </div>
+
+  <!-- Smartphone Modal: YOU TEXT HER FIRST -->
+  <div id="phone-modal" class="modal-card">
+    <div class="dialogue-header">
+      <div class="npc-avatar">✨</div>
+      <div class="npc-info">
+        <h3>Pranjal</h3>
+        <p>Utsav's Bestie &bull; New Chat</p>
+      </div>
+    </div>
+    <div class="sys-note">Utsav gave you Pranjal's ID. You initiated the conversation:</div>
+    <div id="chat-stream">
+      <div class="chat-bubble chat-you">
+        <span class="sender-tag">You (First Text)</span>
+        Hey Pranjal! Utsav gave me your ID. Heard you kept telling him "find me a boy" 😉
+      </div>
+      <div class="chat-bubble chat-them">
+        <span class="sender-tag" style="color:#f472b6;">Pranjal</span>
+        Omg Utsav actually gave you my ID?! 😂 Wait, so you're his Software Engineering best friend?
+      </div>
+      <div class="chat-bubble chat-you">
+        <span class="sender-tag">You</span>
+        That's me. Had to text you first and see if the hype was real. When are we meeting?
+      </div>
+      <div class="chat-bubble chat-them">
+        <span class="sender-tag" style="color:#f472b6;">Pranjal</span>
+        Me and my friend are at the college <b>Dashain Fest</b> today! Bring Utsav with you and come meet us! 🌼🌧️
+      </div>
+    </div>
+    <div class="modal-actions">
+      <a href="mission3.html" class="btn-action">Go to Mission 3: Ride with Utsav to Dashain Fest &rarr;</a>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b19);
+    scene.fog = new THREE.FogExp2(0x070b19, 0.025);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 150);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+
+    scene.add(new THREE.AmbientLight(0x334155, 1.3));
+    const dirLight = new THREE.DirectionalLight(0xf472b6, 1.3);
+    dirLight.position.set(12, 30, 15);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // Courtyard Floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(45, 50),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, 0, -10);
+    floor.receiveShadow = true;
+    scene.add(floor);
+    scene.add(new THREE.GridHelper(45, 22, 0xec4899, 0x1e293b));
+
+    // Parkour Platforms Array
+    const platforms = [];
+    function addPlatformBox(x, y, z, w, h, d, color, emissive = 0x000000) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color, emissive, roughness: 0.4, metalness: 0.3 })
+      );
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      platforms.push({
+        minX: x - w / 2 - 0.35,
+        maxX: x + w / 2 + 0.35,
+        minZ: z - d / 2 - 0.35,
+        maxZ: z + d / 2 + 0.35,
+        topY: y + h / 2
+      });
+    }
+
+    // Stepping stones up to the Cafeteria Roof
+    addPlatformBox(0, 0.4, 0, 3.4, 0.8, 2.2, 0x92400e);           // Step 1: Wooden Courtyard Bench
+    addPlatformBox(0, 1.05, -4.8, 3.4, 2.1, 2.6, 0x1e293b);       // Step 2: Storage Crate
+    addPlatformBox(0, 1.8, -10.0, 3.8, 3.6, 3.0, 0x334155);       // Step 3: Scaffolding Platform
+    addPlatformBox(0, 2.5, -17.0, 7.5, 5.0, 7.0, 0x0f172a, 0x3b0764); // Step 4: Cafeteria Roof
+
+    // Collectible Token: [Pranjal's ID]
+    const idTokenGroup = new THREE.Group();
+    const cardMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.3, 0.14), new THREE.MeshBasicMaterial({ color: 0xec4899 }));
+    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+    idTokenGroup.add(cardMesh);
+    idTokenGroup.add(ringMesh);
+    idTokenGroup.position.set(0, 6.0, -17.0);
+    scene.add(idTokenGroup);
+
+    const idLight = new THREE.PointLight(0xec4899, 3.5, 14);
+    idLight.position.set(0, 6.5, -17.0);
+    scene.add(idLight);
+
+    // Characters
+    function makeCharacter(color) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.1, 16), new THREE.MeshStandardMaterial({ color }));
+      body.position.y = 0.95;
+      g.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+      head.position.y = 1.7;
+      g.add(head);
+      return g;
+    }
+
+    const playerGroup = makeCharacter(0x38bdf8);
+    playerGroup.position.set(0, 0, 6);
+    scene.add(playerGroup);
+
+    // Utsav cheering beside the first bench
+    const utsavGroup = makeCharacter(0x10b981);
+    utsavGroup.position.set(-3.2, 0, 2);
+    utsavGroup.rotation.y = 0.6;
+    scene.add(utsavGroup);
+
+    // Controls & Jump Physics
+    const keys = { w: false, a: false, s: false, d: false, shift: false };
+    let velocityY = 0, isGrounded = true, idCollected = false;
+    let cameraAngle = { azimuth: 0, elevation: 0.35 };
+    const cameraDistance = 5.4;
+    let isDragging = false, prevMouse = { x: 0, y: 0 };
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === ' ' && isGrounded) {
+        velocityY = 9.0;
+        isGrounded = false;
+      }
+      if (keys.hasOwnProperty(k)) keys[k] = true;
+      if (k === 'shift') keys.shift = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (keys.hasOwnProperty(k)) keys[k] = false;
+      if (k === 'shift') keys.shift = false;
+    });
+    window.addEventListener('mousedown', (e) => { if (e.target === canvas) { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; } });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      cameraAngle.azimuth -= (e.clientX - prevMouse.x) * 0.005;
+      cameraAngle.elevation = Math.max(0.1, Math.min(Math.PI / 2.3, cameraAngle.elevation + (e.clientY - prevMouse.y) * 0.005));
+      prevMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.1);
+
+      if (idTokenGroup.visible) idTokenGroup.rotation.y += 2.2 * delta;
+
+      const moveSpeed = keys.shift ? 8.0 : 4.6;
+      const moveDir = new THREE.Vector3();
+      if (keys.w) moveDir.z -= 1;
+      if (keys.s) moveDir.z += 1;
+      if (keys.a) moveDir.x -= 1;
+      if (keys.d) moveDir.x += 1;
+
+      if (moveDir.lengthSq() > 0 && !idCollected) {
+        moveDir.normalize();
+        const forward = new THREE.Vector3(-Math.sin(cameraAngle.azimuth), 0, -Math.cos(cameraAngle.azimuth));
+        const right = new THREE.Vector3(-forward.z, 0, forward.x);
+        const motion = new THREE.Vector3().addScaledVector(forward, -moveDir.z).addScaledVector(right, moveDir.x).normalize();
+        playerGroup.position.addScaledVector(motion, moveSpeed * delta);
+        playerGroup.rotation.y = THREE.MathUtils.lerp(playerGroup.rotation.y, Math.atan2(motion.x, motion.z), 0.18);
+      }
+
+      // Gravity & Platform Collisions
+      playerGroup.position.y += velocityY * delta;
+      velocityY -= 22.0 * delta;
+
+      let supportY = 0;
+      for (const plat of platforms) {
+        if (
+          playerGroup.position.x >= plat.minX &&
+          playerGroup.position.x <= plat.maxX &&
+          playerGroup.position.z >= plat.minZ &&
+          playerGroup.position.z <= plat.maxZ &&
+          playerGroup.position.y >= plat.topY - 0.38
+        ) {
+          supportY = Math.max(supportY, plat.topY);
+        }
+      }
+      if (playerGroup.position.y <= supportY) {
+        playerGroup.position.y = supportY;
+        velocityY = 0;
+        isGrounded = true;
+      }
+
+      // Collect ID Card
+      if (!idCollected && playerGroup.position.distanceTo(idTokenGroup.position) < 2.1) {
+        idCollected = true;
+        idTokenGroup.visible = false;
+        document.getElementById('phone-modal').style.display = 'block';
+      }
+
+      camera.position.set(
+        playerGroup.position.x + cameraDistance * Math.sin(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation),
+        playerGroup.position.y + 1.4 + cameraDistance * Math.sin(cameraAngle.elevation),
+        playerGroup.position.z + cameraDistance * Math.cos(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation)
+      );
+      camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.2, playerGroup.position.z);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    animate();
+  </script>
+</body>
+</html>

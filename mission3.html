@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Moonshot - Mission 3: Tent Pickup & Burger House (Beautified)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #070d1f; font-family: 'Segoe UI', system-ui, sans-serif; }
+    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+
+    /* HUD */
+    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; z-index: 10; }
+    .badge { display: inline-block; padding: 5px 12px; background: rgba(245, 158, 11, 0.25); border: 1px solid #fbbf24; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #fde047; margin-bottom: 8px; box-shadow: 0 0 15px rgba(251, 191, 36, 0.3); }
+    .mission-title { font-size: 22px; font-weight: 800; }
+    .mission-desc { font-size: 13px; color: #e2e8f0; margin-top: 4px; max-width: 400px; line-height: 1.45; }
+
+    /* Navigation Bar */
+    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    .nav-link.active, .nav-link:hover { background: #d97706; color: #fff; border-color: #fbbf24; }
+
+    /* Soaked Meter & Waypoint Tracker */
+    #stats-panel { position: absolute; top: 130px; left: 20px; width: 265px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 12px; padding: 11px 14px; z-index: 15; backdrop-filter: blur(10px); box-shadow: 0 8px 25px rgba(0,0,0,0.5); }
+    .soaked-label { font-size: 11px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .soaked-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+    #soaked-bar-fill { width: 15%; height: 100%; background: linear-gradient(90deg, #00f0ff, #38bdf8, #818cf8); transition: width 0.2s; }
+    .dist-row { font-size: 12px; color: #fde047; font-weight: 700; display: flex; justify-content: space-between; }
+
+    /* Toast Banner for Utsav Pickup */
+    #pickup-toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: rgba(16, 185, 129, 0.95); border: 1px solid #6ee7b7; color: #fff; padding: 10px 24px; border-radius: 30px; font-size: 13.5px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 20px rgba(16, 185, 129, 0.4); display: none; z-index: 25; pointer-events: none; }
+
+    /* Controls Guide */
+    #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; }
+    #controls-guide span { color: #fde047; font-weight: 700; }
+
+    /* Interact Prompt */
+    #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 1.5px solid #fde047; padding: 11px 24px; border-radius: 25px; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 0 25px rgba(251, 191, 36, 0.6); display: none; z-index: 20; pointer-events: none; }
+    #interact-prompt kbd { background: #fde047; color: #0f172a; padding: 2px 8px; border-radius: 4px; font-weight: 800; margin-right: 6px; }
+
+    /* Modal */
+    .modal-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 92%; max-width: 490px; background: rgba(15, 23, 42, 0.96); border: 1px solid #f59e0b; border-radius: 16px; padding: 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 35px rgba(245, 158, 11, 0.25); color: #f8fafc; display: none; z-index: 30; backdrop-filter: blur(16px); }
+    .dialogue-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .npc-avatar { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #ea580c, #fbbf24); display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid #fbbf24; }
+    .npc-info h3 { font-size: 17px; font-weight: 800; }
+    .npc-info p { font-size: 11px; color: #fbbf24; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+    .dialogue-body { font-size: 14px; line-height: 1.6; color: #cbd5e1; margin-bottom: 20px; }
+
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-action { background: linear-gradient(135deg, #ea580c, #d97706); color: #fff; border: none; padding: 11px 20px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-action:hover { filter: brightness(1.1); }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud">
+    <div class="badge" id="hud-badge">Mission 3 &bull; Step 1 of 2</div>
+    <div class="mission-title" id="hud-title">Pick Up Utsav from the Dashain Tent</div>
+    <div class="mission-desc" id="hud-desc">Ride solo through the glowing monsoon street to the Dashain Fest Tent ahead and press [E] to pick up Utsav!</div>
+  </div>
+
+  <div id="nav-bar">
+    <a href="mission1.html" class="nav-link">M1: Lab</a>
+    <a href="mission2.html" class="nav-link">M2: Courtyard</a>
+    <a href="mission3.html" class="nav-link active">M3: Dashain Ride</a>
+  </div>
+
+  <div id="stats-panel">
+    <div class="soaked-label">
+      <span>🌧️ Soaked Wet Meter</span>
+      <span id="soaked-pct">15%</span>
+    </div>
+    <div class="soaked-bar-bg">
+      <div id="soaked-bar-fill"></div>
+    </div>
+    <div class="dist-row">
+      <span id="waypoint-label">⛺ Pickup Utsav (Tent):</span>
+      <span id="waypoint-dist">95m ahead</span>
+    </div>
+  </div>
+
+  <div id="pickup-toast">🕶️ Utsav hopped on the backseat! Now ride to Burger House! 🍔</div>
+
+  <div id="controls-guide">
+    <span>[W / S]</span> Accelerate / Brake &bull; <span>[A / D]</span> Steer &amp; Lean &bull; <span>[Shift]</span> Turbo &bull; <span>[E]</span> Action / Pickup
+  </div>
+
+  <div id="interact-prompt"><kbd>E</kbd> <span id="prompt-text">Pick Up Utsav</span></div>
+
+  <!-- Burger House First Meet Modal -->
+  <div id="burger-modal" class="modal-card">
+    <div class="dialogue-header">
+      <div class="npc-avatar">🍔</div>
+      <div class="npc-info">
+        <h3>Burger House &bull; First Meet</h3>
+        <p>Pranjal, Her Friend, Utsav &amp; You</p>
+      </div>
+    </div>
+    <div class="dialogue-body">
+      After picking up <b>Utsav</b> from the Dashain Fest tent, the two of you ride through the pouring monsoon rain—you driving in front and Utsav on the backseat—and pull up right outside the glowing <b>Burger House</b> completely <b>soaked wet</b>!<br><br>
+      Inside the warm Burger House entrance, <b>Pranjal</b> and <b>her friend</b> are waiting for you both.<br><br>
+      <b style="color:#f472b6;">Pranjal:</b> <i>"Omg look at you two, you're completely soaked from the rain! Come inside right now and grab a table!"</i><br><br>
+      The four of you—<b>Pranjal, her friend, Utsav, and you</b>—sit together at Burger House, order food, laugh while drying off from the storm, and have an unforgettable first meet before heading home.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-action" onclick="completeMission3()">Complete Mission 3 🎉</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x091326);
+    scene.fog = new THREE.FogExp2(0x091326, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 350);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // --- BRIGHTENED ATMOSPHERIC NIGHT LIGHTING ---
+    // Hemisphere light gives rich sky-blue top light and warm city bounce light from below
+    const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x1e293b, 1.35);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0x93c5fd, 1.25);
+    dirLight.position.set(20, 50, 25);
+    scene.add(dirLight);
+
+    // --- PROCEDURAL TEXTURES FOR WATER PUDDLES, WET ASPHALT & HEADLIGHT ---
+    function createWaterPuddleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      // Vibrant reflective water gradient
+      const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 124);
+      g.addColorStop(0.0, 'rgba(186, 230, 253, 0.92)');
+      g.addColorStop(0.35, 'rgba(56, 189, 248, 0.82)');
+      g.addColorStop(0.7, 'rgba(2, 132, 199, 0.65)');
+      g.addColorStop(0.92, 'rgba(14, 165, 233, 0.25)');
+      g.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Shimmering concentric ripple rings inside puddle
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 2.5;
+      [28, 58, 88].forEach(r => {
+        ctx.beginPath();
+        ctx.arc(128, 128, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createWetRoadTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Add subtle wet sheen streaks across the asphalt
+      for (let i = 0; i < 180; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.07)' : 'rgba(255, 255, 255, 0.04)';
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        ctx.fillRect(x, y, 2 + Math.random() * 6, 25 + Math.random() * 60);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 45);
+      return tex;
+    }
+
+    function createHeadlightBeamTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createRadialGradient(256, 495, 8, 256, 180, 320);
+      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+      grad.addColorStop(0.2, 'rgba(224, 242, 254, 0.85)');
+      grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.42)');
+      grad.addColorStop(0.85, 'rgba(14, 165, 233, 0.12)');
+      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(215, 510);
+      ctx.lineTo(297, 510);
+      ctx.lineTo(500, 5);
+      ctx.lineTo(12, 5);
+      ctx.closePath();
+      ctx.fill();
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createLensFlareTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0.0, 'rgba(255, 255, 255, 1)');
+      g.addColorStop(0.35, 'rgba(224, 242, 254, 0.9)');
+      g.addColorStop(0.7, 'rgba(56, 189, 248, 0.35)');
+      g.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createBurgerSignTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(6, 6, 500, 116);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 44px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🍔 BURGER HOUSE 🍔', 256, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // --- WET MONSOON ROAD & GLOWING WATER PUDDLES ---
+    const roadMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(22, 280, 32, 200),
+      new THREE.MeshStandardMaterial({
+        map: createWetRoadTexture(),
+        color: 0x1e293b,
+        roughness: 0.25,
+        metalness: 0.15 // Low metalness so real-time lights brighten the road instead of turning black!
+      })
+    );
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.position.set(0, 0, -120);
+    roadMesh.receiveShadow = true;
+    scene.add(roadMesh);
+
+    // Sidewalks
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+    const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.28, 280), curbMat);
+    leftCurb.position.set(-12.0, 0.14, -120);
+    scene.add(leftCurb);
+    const rightCurb = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.28, 280), curbMat);
+    rightCurb.position.set(12.0, 0.14, -120);
+    scene.add(rightCurb);
+
+    // Water Puddles, Ripples, Streetlights & City Buildings
+    const puddleTex = createWaterPuddleTexture();
+    const flareTex = createLensFlareTexture();
+    const puddles = [];
+    const rippleMeshes = [];
+
+    for (let z = -8; z > -228; z -= 14) {
+      // Glowing Road Center Line
+      const stripe = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.4, 5.5),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      );
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(0, 0.02, z);
+      scene.add(stripe);
+
+      // Clearly Visible, Shimmering Water Puddle on the Road
+      const px = (Math.sin(z * 0.5) > 0 ? 1 : -1) * (3.2 + (Math.abs(z) % 3));
+      const puddleRadius = 2.4 + (Math.abs(z) % 2) * 0.45;
+      const puddle = new THREE.Mesh(
+        new THREE.CircleGeometry(puddleRadius, 28),
+        new THREE.MeshBasicMaterial({
+          map: puddleTex,
+          transparent: true,
+          opacity: 0.88,
+          depthWrite: false
+        })
+      );
+      puddle.rotation.x = -Math.PI / 2;
+      puddle.position.set(px, 0.03, z - 4);
+      scene.add(puddle);
+      puddles.push(puddle.position);
+
+      // Animated Expanding Raindrop Ripple Ring on top of each Puddle
+      const rippleRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.2, 0.32, 24),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.8, side: THREE.DoubleSide })
+      );
+      rippleRing.rotation.x = -Math.PI / 2;
+      rippleRing.position.set(px, 0.04, z - 4);
+      rippleRing.userData = { phase: Math.random() * Math.PI * 2 };
+      scene.add(rippleRing);
+      rippleMeshes.push(rippleRing);
+
+      // Secondary smaller wet puddle on opposite lane
+      const puddleSmall = new THREE.Mesh(
+        new THREE.CircleGeometry(1.35, 20),
+        new THREE.MeshBasicMaterial({ map: puddleTex, transparent: true, opacity: 0.65, depthWrite: false })
+      );
+      puddleSmall.rotation.x = -Math.PI / 2;
+      puddleSmall.position.set(-px * 0.85, 0.028, z + 2);
+      scene.add(puddleSmall);
+
+      // Street Poles & Glowing Street Lamps
+      const poleL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 6.5), curbMat);
+      poleL.position.set(-10.6, 3.25, z);
+      scene.add(poleL);
+      const poleR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 6.5), curbMat);
+      poleR.position.set(10.6, 3.25, z);
+      scene.add(poleR);
+
+      // Glowing Warm Lantern Bulbs at top of poles
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const bulbL = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), bulbMat);
+      bulbL.position.set(-9.8, 6.3, z);
+      scene.add(bulbL);
+      const bulbR = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), bulbMat);
+      bulbR.position.set(9.8, 6.3, z);
+      scene.add(bulbR);
+
+      // Add real PointLights along the street so the road & water puddles shine!
+      if (Math.abs(z) % 28 === 8) {
+        const streetLight = new THREE.PointLight(0x38bdf8, 2.2, 28, 1.5);
+        streetLight.position.set(0, 6.0, z);
+        scene.add(streetLight);
+      }
+
+      // Dashain Marigold & Red Festive Garland with Hanging Fairy Lights
+      const garland = new THREE.Mesh(
+        new THREE.BoxGeometry(21.2, 0.2, 0.2),
+        new THREE.MeshBasicMaterial({ color: z % 28 === 0 ? 0xfbbf24 : 0xf43f5e })
+      );
+      garland.position.set(0, 6.1, z);
+      scene.add(garland);
+
+      // Low-Poly Kathmandu Background Buildings with Glowing Windows
+      if (Math.abs(z) % 28 === 0) {
+        const bHeight = 10 + (Math.abs(z) % 8);
+        const bMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+        const bLeft = new THREE.Mesh(new THREE.BoxGeometry(8, bHeight, 12), bMat);
+        bLeft.position.set(-18, bHeight / 2, z);
+        scene.add(bLeft);
+
+        const bRight = new THREE.Mesh(new THREE.BoxGeometry(8, bHeight, 12), bMat);
+        bRight.position.set(18, bHeight / 2, z);
+        scene.add(bRight);
+
+        // Glowing Neon Window strip on buildings
+        const winColor = (Math.abs(z) % 56 === 0) ? 0x38bdf8 : 0xfbbf24;
+        const winL = new THREE.Mesh(new THREE.PlaneGeometry(0.8, bHeight - 3), new THREE.MeshBasicMaterial({ color: winColor }));
+        winL.rotation.y = Math.PI / 2;
+        winL.position.set(-13.95, bHeight / 2, z);
+        scene.add(winL);
+
+        const winR = new THREE.Mesh(new THREE.PlaneGeometry(0.8, bHeight - 3), new THREE.MeshBasicMaterial({ color: winColor }));
+        winR.rotation.y = -Math.PI / 2;
+        winR.position.set(13.95, bHeight / 2, z);
+        scene.add(winR);
+      }
+    }
+
+    // --- STYLIZED HUMAN CREATOR ---
+    function makeCharacter(jacketColor, pantsColor = 0x1e293b) {
+      const g = new THREE.Group();
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.75, 0.35),
+        new THREE.MeshStandardMaterial({ color: jacketColor, roughness: 0.35 })
+      );
+      torso.position.y = 1.05;
+      g.add(torso);
+
+      const legGeo = new THREE.BoxGeometry(0.22, 0.65, 0.25);
+      const legMat = new THREE.MeshStandardMaterial({ color: pantsColor });
+      const legL = new THREE.Mesh(legGeo, legMat);
+      legL.position.set(-0.15, 0.35, 0);
+      g.add(legL);
+      const legR = new THREE.Mesh(legGeo, legMat);
+      legR.position.set(0.15, 0.35, 0);
+      g.add(legR);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.6 })
+      );
+      head.position.y = 1.68;
+      g.add(head);
+      return g;
+    }
+
+    // --- STREET MOTORCYCLE WITH ULTRA-BRIGHT DUAL HEADLIGHT ---
+    const bikeGroup = new THREE.Group();
+    const bikeTiltGroup = new THREE.Group();
+    bikeGroup.add(bikeTiltGroup);
+
+    const metalDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.3 });
+    const paintRed = new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.3, roughness: 0.2 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.6, roughness: 0.15 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.85 });
+    const rimMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true });
+
+    function createMotorcycleWheel(zOffset) {
+      const wg = new THREE.Group();
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.14, 12, 24), tireMat);
+      tire.rotation.y = Math.PI / 2;
+      wg.add(tire);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 12), rimMat);
+      rim.rotation.z = Math.PI / 2;
+      wg.add(rim);
+      wg.position.set(0, 0.52, zOffset);
+      return wg;
+    }
+    const frontWheel = createMotorcycleWheel(-1.15);
+    const rearWheel = createMotorcycleWheel(1.15);
+    bikeTiltGroup.add(frontWheel);
+    bikeTiltGroup.add(rearWheel);
+
+    const engineBlock = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.55, 0.85), metalDark);
+    engineBlock.position.set(0, 0.68, -0.1);
+    bikeTiltGroup.add(engineBlock);
+
+    const fuelTank = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.78), paintRed);
+    fuelTank.position.set(0, 1.12, -0.35);
+    fuelTank.rotation.x = 0.15;
+    bikeTiltGroup.add(fuelTank);
+
+    const seatMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+    const frontSeat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.18, 0.65), seatMat);
+    frontSeat.position.set(0, 0.96, 0.25);
+    bikeTiltGroup.add(frontSeat);
+
+    const rearSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.65), seatMat);
+    rearSeat.position.set(0, 1.08, 0.85);
+    bikeTiltGroup.add(rearSeat);
+
+    const tailFairing = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.2, 0.5), paintRed);
+    tailFairing.position.set(0, 1.02, 1.25);
+    tailFairing.rotation.x = -0.2;
+    bikeTiltGroup.add(tailFairing);
+
+    const brakeLight = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.08), new THREE.MeshBasicMaterial({ color: 0xff0055 }));
+    brakeLight.position.set(0, 1.06, 1.5);
+    bikeTiltGroup.add(brakeLight);
+
+    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 1.3, 12), chromeMat);
+    exhaust.rotation.x = Math.PI / 2 + 0.18;
+    exhaust.position.set(0.34, 0.58, 0.75);
+    bikeTiltGroup.add(exhaust);
+
+    const forkL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), chromeMat);
+    forkL.position.set(-0.18, 0.92, -0.95);
+    forkL.rotation.x = -0.35;
+    bikeTiltGroup.add(forkL);
+
+    const forkR = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), chromeMat);
+    forkR.position.set(0.18, 0.92, -0.95);
+    forkR.rotation.x = -0.35;
+    bikeTiltGroup.add(forkR);
+
+    const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.15, 8), chromeMat);
+    handleBar.rotation.z = Math.PI / 2;
+    handleBar.position.set(0, 1.38, -0.72);
+    bikeTiltGroup.add(handleBar);
+
+    const headCowl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.35, 0.32), paintRed);
+    headCowl.position.set(0, 1.22, -0.98);
+    bikeTiltGroup.add(headCowl);
+
+    // 1. Bright Glowing LED Headlight Flare Sprite
+    const flareSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: flareTex,
+        color: 0xffffff,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    flareSprite.scale.set(1.6, 1.6, 1.6);
+    flareSprite.position.set(0, 1.22, -1.22);
+    bikeTiltGroup.add(flareSprite);
+
+    // 2. Crisp, Bright Ground Headlight Beam Projection (Lights up road & puddles!)
+    const groundBeamMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.0, 26.0),
+      new THREE.MeshBasicMaterial({
+        map: createHeadlightBeamTexture(),
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    groundBeamMesh.rotation.x = -Math.PI / 2;
+    groundBeamMesh.position.set(0, 0.045, -14.0);
+    bikeGroup.add(groundBeamMesh);
+
+    // 3. Powerful Real-Time SpotLight + Forward Fill Light
+    const headlight = new THREE.SpotLight(0xe0f2fe, 7.5, 65, Math.PI / 3.0, 0.85, 1.2);
+    headlight.position.set(0, 1.35, -1.15);
+    headlight.target.position.set(0, 0, -22);
+    bikeTiltGroup.add(headlight);
+    bikeTiltGroup.add(headlight.target);
+
+    const bikeGlowLight = new THREE.PointLight(0x7dd3fc, 2.5, 16);
+    bikeGlowLight.position.set(0, 1.5, -2.5);
+    bikeGroup.add(bikeGlowLight);
+
+    bikeGroup.position.set(0, 0, 4);
+    scene.add(bikeGroup);
+
+    // --- RIDERS ---
+    const playerGroup = makeCharacter(0x38bdf8); // Blue jacket (You)
+    const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.52);
+    const armMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+    const armL = new THREE.Mesh(armGeo, armMat);
+    armL.position.set(-0.32, 1.22, -0.25);
+    playerGroup.add(armL);
+    const armR = new THREE.Mesh(armGeo, armMat);
+    armR.position.set(0.32, 1.22, -0.25);
+    playerGroup.add(armR);
+    scene.add(playerGroup);
+
+    // Utsav waiting under the Dashain Fest Tent at Z = -95
+    const utsavGroup = makeCharacter(0x10b981); // Green jacket (Utsav)
+    utsavGroup.position.set(-3.2, 0, -95);
+    utsavGroup.rotation.y = 0.5;
+    scene.add(utsavGroup);
+
+    const utsavBeacon = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.32, 0),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true })
+    );
+    utsavBeacon.position.y = 2.5;
+    utsavGroup.add(utsavBeacon);
+
+    // --- STOP 1: DASHAIN FEST TENT AT Z = -95 ---
+    const tentGroup = new THREE.Group();
+    const canopyRoof = new THREE.Mesh(
+      new THREE.ConeGeometry(6.8, 3.4, 4),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, roughness: 0.4 })
+    );
+    canopyRoof.position.y = 4.9;
+    canopyRoof.rotation.y = Math.PI / 4;
+    tentGroup.add(canopyRoof);
+
+    [[-3.8, -3.8], [3.8, -3.8], [-3.8, 3.8], [3.8, 3.8]].forEach(([px, pz]) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.4), curbMat);
+      p.position.set(px, 1.7, pz);
+      tentGroup.add(p);
+    });
+
+    const tentLight = new THREE.PointLight(0xfde047, 4.0, 24, 1.5);
+    tentLight.position.set(0, 3.8, 0);
+    tentGroup.add(tentLight);
+
+    tentGroup.position.set(-4.2, 0, -95);
+    scene.add(tentGroup);
+
+    // --- STOP 2: BURGER HOUSE AT Z = -215 ---
+    const burgerHouseGroup = new THREE.Group();
+
+    const bldgMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(16, 8.0, 10),
+      new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.5 })
+    );
+    bldgMesh.position.set(0, 4.0, 0);
+    burgerHouseGroup.add(bldgMesh);
+
+    const glassFront = new THREE.Mesh(
+      new THREE.PlaneGeometry(12.5, 4.0),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.92 })
+    );
+    glassFront.position.set(0, 2.2, 5.05);
+    burgerHouseGroup.add(glassFront);
+
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(14.0, 0.45, 3.0),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.35 })
+    );
+    awning.position.set(0, 4.4, 6.0);
+    awning.rotation.x = 0.2;
+    burgerHouseGroup.add(awning);
+
+    const signBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.5, 2.8),
+      new THREE.MeshBasicMaterial({ map: createBurgerSignTexture() })
+    );
+    signBoard.position.set(0, 6.4, 5.1);
+    burgerHouseGroup.add(signBoard);
+
+    const burgerLight = new THREE.PointLight(0xfbbf24, 5.0, 35, 1.4);
+    burgerLight.position.set(0, 5.0, 8.0);
+    burgerHouseGroup.add(burgerLight);
+
+    burgerHouseGroup.position.set(0, 0, -215);
+    scene.add(burgerHouseGroup);
+
+    // Pranjal & Her Friend waiting outside Burger House (Z = -208.5)
+    const pranjalNpc = makeCharacter(0xec4899); // Pink outfit (Pranjal)
+    pranjalNpc.position.set(-1.1, 0, -208.5);
+    scene.add(pranjalNpc);
+
+    const friendNpc = makeCharacter(0xa855f7); // Purple outfit (Pranjal's Friend)
+    friendNpc.position.set(1.1, 0, -208.5);
+    scene.add(friendNpc);
+
+    // --- BRIGHT DIAGONAL MONSOON RAIN STREAKS ---
+    const rainCount = 1600;
+    const rainGeo = new THREE.BufferGeometry();
+    const rainVerts = new Float32Array(rainCount * 6);
+    for (let i = 0; i < rainCount; i++) {
+      const rx = (Math.random() - 0.5) * 55;
+      const ry = Math.random() * 26;
+      const rz = (Math.random() - 0.5) * 65;
+      const idx = i * 6;
+      rainVerts[idx] = rx;
+      rainVerts[idx + 1] = ry;
+      rainVerts[idx + 2] = rz;
+      rainVerts[idx + 3] = rx + 0.08;
+      rainVerts[idx + 4] = ry - 1.05;
+      rainVerts[idx + 5] = rz;
+    }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainVerts, 3));
+    const rainLines = new THREE.LineSegments(
+      rainGeo,
+      new THREE.LineBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.68 })
+    );
+    scene.add(rainLines);
+
+    // --- MISSION STATE & BIKE PHYSICS ---
+    let utsavPickedUp = false;
+    let soakedLevel = 15;
+    let bikeSpeed = 0;
+    let bikeHeading = 0;
+    let currentLean = 0;
+
+    const keys = { w: false, a: false, s: false, d: false, shift: false };
+    let cameraAngle = { azimuth: 0, elevation: 0.32 };
+    let cameraDistance = 6.8;
+    let isDragging = false, prevMouse = { x: 0, y: 0 };
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (keys.hasOwnProperty(k)) keys[k] = true;
+      if (k === 'shift') keys.shift = true;
+      if (k === 'e') handleAction();
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (keys.hasOwnProperty(k)) keys[k] = false;
+      if (k === 'shift') keys.shift = false;
+    });
+    window.addEventListener('mousedown', (e) => { if (e.target === canvas) { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; } });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      cameraAngle.azimuth -= (e.clientX - prevMouse.x) * 0.005;
+      cameraAngle.elevation = Math.max(0.12, Math.min(Math.PI / 2.4, cameraAngle.elevation + (e.clientY - prevMouse.y) * 0.005));
+      prevMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    function pickupUtsav() {
+      utsavPickedUp = true;
+      utsavBeacon.visible = false;
+      bikeSpeed = 0;
+
+      const badge = document.getElementById('hud-badge');
+      badge.innerText = 'Mission 3 • Step 2 of 2';
+      badge.style.borderColor = '#10b981';
+      badge.style.color = '#34d399';
+      document.getElementById('hud-title').innerText = 'Ride to Burger House with Utsav!';
+      document.getElementById('hud-desc').innerText = 'Utsav is on the backseat! Ride down the monsoon road to Burger House to meet Pranjal and her friend.';
+      document.getElementById('waypoint-label').innerText = '🍔 Burger House:';
+
+      const toast = document.getElementById('pickup-toast');
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 4200);
+    }
+
+    function handleAction() {
+      if (!utsavPickedUp && bikeGroup.position.distanceTo(utsavGroup.position) < 8.5) {
+        pickupUtsav();
+        return;
+      }
+      if (utsavPickedUp && bikeGroup.position.distanceTo(pranjalNpc.position) < 10.0) {
+        document.getElementById('burger-modal').style.display = 'block';
+      }
+    }
+
+     function completeMission3() {
+      document.getElementById('burger-modal').style.display = 'none';
+      window.location.href = "mission4.html";
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.getElapsedTime();
+
+      if (!utsavPickedUp) {
+        utsavBeacon.rotation.y += 2.2 * delta;
+      }
+
+      // Animate Expanding Raindrop Ripples on Water Puddles
+      for (const ring of rippleMeshes) {
+        const s = 1.0 + ((elapsed * 1.8 + ring.userData.phase) % 2.4);
+        ring.scale.set(s, s, 1);
+        ring.material.opacity = Math.max(0, 0.75 * (1 - (s - 1.0) / 2.4));
+      }
+
+      // 1. Update Rain Streaks
+      const rv = rainGeo.attributes.position.array;
+      for (let i = 0; i < rainCount; i++) {
+        const idx = i * 6;
+        rv[idx + 1] -= 32 * delta;
+        rv[idx + 4] -= 32 * delta;
+        if (rv[idx + 1] < 0) {
+          const newX = bikeGroup.position.x + (Math.random() - 0.5) * 50;
+          const newY = 24 + Math.random() * 4;
+          const newZ = bikeGroup.position.z + (Math.random() - 0.5) * 60;
+          rv[idx] = newX;
+          rv[idx + 1] = newY;
+          rv[idx + 2] = newZ;
+          rv[idx + 3] = newX + 0.08;
+          rv[idx + 4] = newY - 1.05;
+          rv[idx + 5] = newZ;
+        }
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+
+      // 2. Update Soaked Meter & Waypoint Distance
+      if (bikeGroup.position.z > -205 && soakedLevel < 100) {
+        soakedLevel = Math.min(100, soakedLevel + 3.8 * delta);
+        document.getElementById('soaked-pct').innerText = Math.floor(soakedLevel) + '% (Soaked!)';
+        document.getElementById('soaked-bar-fill').style.width = soakedLevel + '%';
+      }
+
+      if (!utsavPickedUp) {
+        const dTent = Math.max(0, Math.floor(bikeGroup.position.distanceTo(utsavGroup.position) - 4));
+        document.getElementById('waypoint-dist').innerText = dTent > 0 ? dTent + 'm ahead' : 'Stop & Press [E]';
+      } else {
+        const dBurger = Math.max(0, Math.floor(bikeGroup.position.distanceTo(pranjalNpc.position) - 5));
+        document.getElementById('waypoint-dist').innerText = dBurger > 0 ? dBurger + 'm ahead' : 'Arrived! Press [E]';
+      }
+
+      // 3. Motorcycle Driving & Leaning Physics
+      if (document.getElementById('burger-modal').style.display !== 'block') {
+        const maxSpeed = keys.shift ? 28.0 : 19.0;
+        if (keys.w) {
+          bikeSpeed = THREE.MathUtils.lerp(bikeSpeed, maxSpeed, 3.5 * delta);
+        } else if (keys.s) {
+          bikeSpeed = THREE.MathUtils.lerp(bikeSpeed, -7.0, 4.0 * delta);
+        } else {
+          bikeSpeed = THREE.MathUtils.lerp(bikeSpeed, 0, 2.5 * delta);
+        }
+
+        for (const p of puddles) {
+          if (bikeGroup.position.distanceTo(p) < 2.5) {
+            bikeSpeed *= 0.94;
+          }
+        }
+
+        let targetLean = 0;
+        if (Math.abs(bikeSpeed) > 0.5) {
+          const steerDir = bikeSpeed >= 0 ? 1 : -1;
+          if (keys.a) {
+            bikeHeading += 1.65 * delta * steerDir;
+            targetLean = 0.28 * steerDir;
+          }
+          if (keys.d) {
+            bikeHeading -= 1.65 * delta * steerDir;
+            targetLean = -0.28 * steerDir;
+          }
+        }
+        currentLean = THREE.MathUtils.lerp(currentLean, targetLean, 8.0 * delta);
+        bikeTiltGroup.rotation.z = currentLean;
+
+        const forwardVec = new THREE.Vector3(-Math.sin(bikeHeading), 0, -Math.cos(bikeHeading));
+        bikeGroup.position.addScaledVector(forwardVec, bikeSpeed * delta);
+        bikeGroup.position.x = Math.max(-9.8, Math.min(9.8, bikeGroup.position.x));
+        bikeGroup.rotation.y = bikeHeading;
+
+        frontWheel.rotation.x -= bikeSpeed * delta * 1.8;
+        rearWheel.rotation.x -= bikeSpeed * delta * 1.8;
+
+        // Lock You onto Front Rider Seat
+        playerGroup.position.set(
+          bikeGroup.position.x - forwardVec.x * 0.22,
+          0.32,
+          bikeGroup.position.z - forwardVec.z * 0.22
+        );
+        playerGroup.rotation.set(0, bikeHeading, currentLean * 0.85);
+
+        // Lock Utsav onto Backseat once picked up
+        if (utsavPickedUp) {
+          utsavGroup.position.set(
+            bikeGroup.position.x - forwardVec.x * 0.85,
+            0.44,
+            bikeGroup.position.z - forwardVec.z * 0.85
+          );
+          utsavGroup.rotation.set(0, bikeHeading, currentLean * 0.85);
+        }
+
+        if (!isDragging && Math.abs(bikeSpeed) > 1.5) {
+          cameraAngle.azimuth = THREE.MathUtils.lerp(cameraAngle.azimuth, bikeHeading, 3.0 * delta);
+        }
+      }
+
+      // 4. Context-Sensitive Prompts
+      const promptEl = document.getElementById('interact-prompt');
+      const promptTxt = document.getElementById('prompt-text');
+      if (!utsavPickedUp && bikeGroup.position.distanceTo(utsavGroup.position) < 8.5) {
+        promptEl.style.display = 'block';
+        promptTxt.innerText = 'Pick Up Utsav from Dashain Tent (Hop on Backseat)';
+      } else if (utsavPickedUp && bikeGroup.position.distanceTo(pranjalNpc.position) < 10.0) {
+        promptEl.style.display = 'block';
+        promptTxt.innerText = 'Meet Pranjal & Her Friend at Burger House 🍔';
+      } else {
+        promptEl.style.display = 'none';
+      }
+
+      // 5. Third-Person Camera Update
+      camera.position.set(
+        bikeGroup.position.x + cameraDistance * Math.sin(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation),
+        bikeGroup.position.y + 1.6 + cameraDistance * Math.sin(cameraAngle.elevation),
+        bikeGroup.position.z + cameraDistance * Math.cos(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation)
+      );
+      camera.lookAt(bikeGroup.position.x, bikeGroup.position.y + 1.2, bikeGroup.position.z);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    animate();
+  </script>
+</body>
+</html> 

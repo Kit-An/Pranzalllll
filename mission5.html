@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Moonshot - Mission 5: Extracting Moon, Whole Stars & Nebula</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #030610; font-family: 'Segoe UI', system-ui, sans-serif; }
+    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+
+    /* HUD */
+    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; z-index: 10; }
+    .badge { display: inline-block; padding: 5px 12px; background: rgba(168, 85, 247, 0.22); border: 1px solid #c084fc; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #e9d5ff; margin-bottom: 8px; }
+    .mission-title { font-size: 22px; font-weight: 800; }
+    .mission-desc { font-size: 13px; color: #cbd5e1; margin-top: 4px; max-width: 430px; line-height: 1.45; }
+
+    /* Navigation Bar */
+    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; flex-wrap: wrap; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    .nav-link.active, .nav-link:hover { background: #0284c7; color: #fff; border-color: #38bdf8; }
+
+    /* Space Order Checklist Panel */
+    #telemetry-panel { position: absolute; top: 130px; left: 20px; width: 290px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 14px; padding: 12px 15px; z-index: 15; backdrop-filter: blur(10px); color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.6); }
+    .panel-header { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: #c084fc; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; }
+    .tel-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; margin-bottom: 7px; color: #e2e8f0; }
+    .tel-row span.val { color: #fef08a; font-size: 11.5px; }
+    .tel-row span.done { color: #34d399; font-weight: 800; }
+
+    /* Toast Notification */
+    #capture-toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: rgba(124, 58, 237, 0.95); border: 1px solid #d8b4fe; color: #fff; padding: 10px 24px; border-radius: 30px; font-size: 13.5px; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,0.7); display: none; z-index: 25; pointer-events: none; }
+
+    /* Controls Guide */
+    #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; }
+    #controls-guide span { color: #38bdf8; font-weight: 700; }
+
+    /* Tether Prompt */
+    #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 2px solid #38bdf8; padding: 12px 26px; border-radius: 30px; color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 0 25px rgba(56, 189, 248, 0.5); display: none; z-index: 20; pointer-events: none; animation: pulse 1.1s infinite alternate; }
+    @keyframes pulse { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.05); } }
+    #interact-prompt kbd { background: #38bdf8; color: #0f172a; padding: 2px 8px; border-radius: 4px; font-weight: 900; margin-right: 6px; }
+
+    /* MISSION 5 -> MISSION 6 TRANSITION MODAL (Ready for Earth Truck Delivery!) */
+    #reentry-modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 92%;
+      max-width: 520px;
+      background: rgba(10, 15, 32, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 22px;
+      padding: 26px;
+      color: #f8fafc;
+      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.95), 0 0 40px rgba(56, 189, 248, 0.25);
+      backdrop-filter: blur(20px);
+      display: none;
+      z-index: 40;
+      text-align: center;
+    }
+    .reentry-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #10b981;
+      color: #34d399;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .reentry-title {
+      font-size: 23px;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .reentry-sub {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+    .package-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .pkg-card {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+    .pkg-icon { font-size: 24px; margin-bottom: 4px; }
+    .pkg-name { font-size: 12px; font-weight: 800; color: #fff; }
+    .pkg-tag { font-size: 10px; color: #34d399; font-weight: 700; text-transform: uppercase; margin-top: 2px; }
+
+    .btn-mission6 {
+      display: inline-block;
+      width: 100%;
+      background: linear-gradient(135deg, #0284c7, #d97706);
+      color: #fff;
+      border: none;
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 0 25px rgba(2, 132, 199, 0.45);
+      transition: transform 0.2s, filter 0.2s;
+    }
+    .btn-mission6:hover {
+      transform: scale(1.02);
+      filter: brightness(1.1);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud">
+    <div class="badge" id="hud-badge">Mission 5 of 6 &bull; Orbital Extraction ("Wholeeeee")</div>
+    <div class="mission-title" id="hud-title">Capture The Whole Stars, Whole Nebula &amp; The Moon</div>
+    <div class="mission-desc" id="hud-desc">Fly to all 3 cosmic targets and press [E] or [Space] to pack them into your rocket before landing on Earth for the Truck Delivery to Pranjal's house!</div>
+  </div>
+
+  <div id="nav-bar">
+    <a href="mission1.html" class="nav-link">M1: Lab</a>
+    <a href="mission2.html" class="nav-link">M2: Courtyard</a>
+    <a href="mission3.html" class="nav-link">M3: Dashain Ride</a>
+    <a href="mission4.html" class="nav-link">M4: Late Night Reel</a>
+    <a href="mission5.html" class="nav-link active">M5: Space</a>
+    <a href="mission6.html" class="nav-link">M6: Truck Delivery</a>
+  </div>
+
+  <div id="telemetry-panel">
+    <div class="panel-header">🫡 Space Cargo For Truck Delivery</div>
+    <div class="tel-row"><span>✨ 1. Whole Star Cluster:</span> <span class="val" id="status-stars">85 km ahead</span></div>
+    <div class="tel-row"><span>🌌 2. Whole Cosmic Nebula:</span> <span class="val" id="status-nebula">175 km ahead</span></div>
+    <div class="tel-row"><span>🌕 3. The Moon:</span> <span class="val" id="status-moon">265 km ahead</span></div>
+    <div class="tel-row" style="margin-top:4px; border-top:1px dashed rgba(255,255,255,0.12); padding-top:6px;">
+      <span>🚚 Next Destination:</span> <span class="val" style="color:#fbbf24;">Pranjal's 4-Floor House</span>
+    </div>
+  </div>
+
+  <div id="capture-toast">✨ Captured!</div>
+
+  <div id="controls-guide">
+    <span>[W / S]</span> Pitch Up / Down &bull; <span>[A / D]</span> Steer Left / Right &bull; <span>[Shift]</span> Boost &bull; <span>[E / Space]</span> Capture Cosmic Target
+  </div>
+
+  <div id="interact-prompt"><kbd>E</kbd> <span id="prompt-text">Capture Whole Star Cluster! ✨</span></div>
+
+  <!-- MISSION 5 COMPLETE -> PROCEED TO MISSION 6 (TRUCK DELIVERY) MODAL -->
+  <div id="reentry-modal">
+    <div class="reentry-badge">&check; All 3 Cosmic Wonders Secured in Cargo Bay</div>
+    <div class="reentry-title">Ready for Earth Landing &amp; Truck Delivery!</div>
+    <div class="reentry-sub">
+      You captured the <b>Whole Star Cluster</b>, the <b>Whole Cosmic Nebula ("Wholeeeee")</b>, and <b>The Moon</b>! Now descend back to Earth, load them onto your Flatbed Truck, and drive them down the highway to Pranjal's 4-floor cream-yellow house.
+    </div>
+
+    <div class="package-grid">
+      <div class="pkg-card">
+        <div class="pkg-icon">✨</div>
+        <div class="pkg-name">Whole Stars</div>
+        <div class="pkg-tag">&check; Packed Whole</div>
+      </div>
+      <div class="pkg-card">
+        <div class="pkg-icon">🌌</div>
+        <div class="pkg-name">Whole Nebula</div>
+        <div class="pkg-tag">&check; Wholeeeee!</div>
+      </div>
+      <div class="pkg-card">
+        <div class="pkg-icon">🌕</div>
+        <div class="pkg-name">The Moon</div>
+        <div class="pkg-tag">&check; Tethered</div>
+      </div>
+    </div>
+
+    <a href="mission6.html" class="btn-mission6">🛬 Land on Earth &amp; Drive Delivery Truck (Mission 6) &rarr;</a>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030610);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 650);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // --- BALANCED, NON-BLINDING SPACE LIGHTING (Crisp 3D Craters & Soft Nebula!) ---
+    scene.add(new THREE.AmbientLight(0x334155, 0.75));
+    const sunLight = new THREE.DirectionalLight(0xe2e8f0, 0.95);
+    sunLight.position.set(45, 55, 35);
+    scene.add(sunLight);
+
+    // --- 3D FLOATING NAMETAG GENERATOR (Borderless, Small, Semi-Transparent) ---
+    function createNameTag(nameText, subText, accentColor = '#38bdf8', scaleWidth = 4.2, scaleHeight = 1.3) {
+      const c = document.createElement('canvas');
+      c.width = 440;
+      c.height = 130;
+      const ctx = c.getContext('2d');
+      const x = 20, y = 10, w = 400, h = 110, r = 24;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(216, y + h);
+      ctx.lineTo(240, y + h);
+      ctx.lineTo(228, y + h + 14);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 31px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(nameText, 220, subText ? 46 : 65);
+
+      if (subText) {
+        ctx.fillStyle = accentColor;
+        ctx.font = '600 18px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(subText.toUpperCase(), 220, 84);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.88 }));
+      sprite.scale.set(scaleWidth, scaleHeight, 1);
+      return sprite;
+    }
+
+    // --- TONED-DOWN, SOFT GLOW TEXTURE (No blinding white-out!) ---
+    function createSoftGlowTexture(colorStop1, colorStop2) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 120);
+      g.addColorStop(0.0, colorStop1);
+      g.addColorStop(0.55, colorStop2);
+      g.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // --- HIGH-CONTRAST CRATERED 3D MOON TEXTURE (Natural Lunar Grey, Not Overexposed!) ---
+    function createMoonTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+
+      // Natural medium-grey lunar surface so craters and 3D shadows pop clearly
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0, '#94a3b8');
+      grad.addColorStop(0.5, '#cbd5e1');
+      grad.addColorStop(1, '#64748b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Dark Lunar Maria (Seas)
+      for (let i = 0; i < 18; i++) {
+        const mx = Math.random() * 1024, my = Math.random() * 512, mr = 45 + Math.random() * 95;
+        const mg = ctx.createRadialGradient(mx, my, 8, mx, my, mr);
+        mg.addColorStop(0, 'rgba(51, 65, 85, 0.65)');
+        mg.addColorStop(1, 'rgba(51, 65, 85, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Crisp Craters with subtle rims
+      for (let i = 0; i < 150; i++) {
+        const cx = Math.random() * 1024, cy = Math.random() * 512, cr = 4 + Math.random() * 24;
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx - 1, cy - 1, cr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    // --- DEEP SPACE BACKGROUND STARFIELD ---
+    const starCount = 2400;
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount * 3; i += 3) {
+      starPos[i] = (Math.random() - 0.5) * 420;
+      starPos[i + 1] = (Math.random() - 0.5) * 280;
+      starPos[i + 2] = 30 - Math.random() * 450;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.5 })));
+
+    // =========================================================================
+    // TARGET 1: THE WHOLE STAR CLUSTER (At Z = -85 — Crisp & Visible, Not Blinding!)
+    // =========================================================================
+    const wholeStarsGroup = new THREE.Group();
+    const goldGlowTex = createSoftGlowTexture('rgba(253, 224, 71, 0.65)', 'rgba(217, 119, 6, 0.15)');
+
+    const starClusterPoints = [];
+    for (let i = 0; i < 18; i++) {
+      const angle = (i / 18) * Math.PI * 4;
+      const rad = 2.6 + (i % 5) * 1.35;
+      const sx = Math.cos(angle) * rad;
+      const sy = Math.sin(angle) * rad * 0.75;
+      const sz = (Math.random() - 0.5) * 4.5;
+      starClusterPoints.push(new THREE.Vector3(sx, sy, sz));
+
+      const starCore = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.55, 0),
+        new THREE.MeshStandardMaterial({
+          color: i % 2 === 0 ? 0xfde047 : 0x38bdf8,
+          emissive: i % 2 === 0 ? 0xb45309 : 0x0369a1,
+          emissiveIntensity: 0.4,
+          roughness: 0.3
+        })
+      );
+      starCore.position.set(sx, sy, sz);
+      wholeStarsGroup.add(starCore);
+
+      const haloSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: goldGlowTex, transparent: true, opacity: 0.55 })
+      );
+      haloSprite.scale.set(2.4, 2.4, 1);
+      haloSprite.position.set(sx, sy, sz);
+      wholeStarsGroup.add(haloSprite);
+    }
+
+    // Constellation Line web connecting the Whole Star Cluster
+    const constGeo = new THREE.BufferGeometry().setFromPoints(starClusterPoints);
+    const constLines = new THREE.Line(
+      constGeo,
+      new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.45 })
+    );
+    wholeStarsGroup.add(constLines);
+
+    const starRing = new THREE.Mesh(
+      new THREE.TorusGeometry(9.2, 0.15, 16, 48),
+      new THREE.MeshBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.7 })
+    );
+    wholeStarsGroup.add(starRing);
+
+    const starsTag = createNameTag("The Whole Stars ✨", "Target 1 • Press [E]", "#fde047", 4.5, 1.4);
+    starsTag.position.set(0, 11.2, 0);
+    wholeStarsGroup.add(starsTag);
+
+    wholeStarsGroup.position.set(0, 0, -85);
+    scene.add(wholeStarsGroup);
+
+    // =========================================================================
+    // TARGET 2: THE WHOLE COSMIC NEBULA (At Z = -175 — Soft Translucent Clouds!)
+    // =========================================================================
+    const wholeNebulaGroup = new THREE.Group();
+    const nebulaPinkTex = createSoftGlowTexture('rgba(232, 121, 249, 0.5)', 'rgba(124, 58, 237, 0.15)');
+    const nebulaCyanTex = createSoftGlowTexture('rgba(56, 189, 248, 0.5)', 'rgba(109, 40, 217, 0.15)');
+
+    // Soft Translucent Nebula Clouds (Normal alpha blending so it never washes out to white!)
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 4;
+      const r = 1.8 + (i % 4) * 2.1;
+      const nx = Math.cos(a) * r;
+      const ny = Math.sin(a) * r * 0.7;
+      const nz = (Math.random() - 0.5) * 6.0;
+
+      const cloudSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: i % 2 === 0 ? nebulaPinkTex : nebulaCyanTex,
+          transparent: true,
+          opacity: 0.45,
+          depthWrite: false
+        })
+      );
+      const scale = 6.5 + (i % 3) * 2.2;
+      cloudSprite.scale.set(scale, scale, 1);
+      cloudSprite.position.set(nx, ny, nz);
+      wholeNebulaGroup.add(cloudSprite);
+    }
+
+    // Embedded Young Protostars inside the Nebula
+    for (let i = 0; i < 8; i++) {
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.35, 0),
+        new THREE.MeshBasicMaterial({ color: 0xf5d0fe })
+      );
+      core.position.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 3);
+      wholeNebulaGroup.add(core);
+    }
+
+    const nebulaRing = new THREE.Mesh(
+      new THREE.TorusGeometry(10.5, 0.16, 16, 48),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.7 })
+    );
+    wholeNebulaGroup.add(nebulaRing);
+
+    const nebulaTag = createNameTag("The Whole Nebula 🌌", "Target 2 • 'Wholeeeee'!", "#e879f9", 4.5, 1.4);
+    nebulaTag.position.set(0, 12.6, 0);
+    wholeNebulaGroup.add(nebulaTag);
+
+    wholeNebulaGroup.position.set(0, 0, -175);
+    scene.add(wholeNebulaGroup);
+
+    // =========================================================================
+    // TARGET 3: THE GIANT 3D MOON (At Z = -275 — Crisp Craters & Natural Shading!)
+    // =========================================================================
+    const moonGroup = new THREE.Group();
+    const moonTex = createMoonTexture();
+    const moonSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(23, 64, 64),
+      new THREE.MeshStandardMaterial({
+        map: moonTex,
+        bumpMap: moonTex,
+        bumpScale: 0.55,
+        roughness: 0.85,
+        metalness: 0.05,
+        emissive: 0x0f172a,
+        emissiveIntensity: 0.12
+      })
+    );
+    moonGroup.add(moonSphere);
+
+    const moonGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(24.8, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.1, side: THREE.BackSide })
+    );
+    moonGroup.add(moonGlow);
+
+    const moonTag = createNameTag("The Moon 🌕", "Target 3 • Press [E] to Capture!", "#38bdf8", 5.2, 1.6);
+    moonTag.position.set(0, 27.5, 0);
+    moonGroup.add(moonTag);
+
+    moonGroup.position.set(0, 0, -275);
+    scene.add(moonGroup);
+
+    // --- PLAYER ROCKET VESSEL ---
+    const shipGroup = new THREE.Group();
+    const hullGroup = new THREE.Group();
+    hullGroup.rotation.x = -Math.PI / 2;
+    shipGroup.add(hullGroup);
+
+    hullGroup.add(new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 0.85, 3.4, 20),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.35, roughness: 0.3 })
+    ));
+
+    const noseMesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.65, 1.5, 20),
+      new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.25, roughness: 0.3 })
+    );
+    noseMesh.position.y = 2.45;
+    hullGroup.add(noseMesh);
+
+    const canopyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    canopyMesh.position.set(0, 0.5, 0.55);
+    hullGroup.add(canopyMesh);
+
+    for (let i = 0; i < 4; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.2, 1.1), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+      const a = (i * Math.PI) / 2;
+      fin.position.set(Math.sin(a) * 0.85, -1.1, Math.cos(a) * 0.85);
+      fin.rotation.y = a;
+      hullGroup.add(fin);
+    }
+
+    const flameCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.5, 2.0, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 })
+    );
+    flameCone.rotation.x = Math.PI / 2;
+    flameCone.position.set(0, 0, 2.6);
+    shipGroup.add(flameCone);
+
+    const tetherBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.45, 45, 16),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.7 })
+    );
+    tetherBeam.rotation.x = Math.PI / 2;
+    tetherBeam.position.set(0, 0, -24);
+    tetherBeam.visible = false;
+    shipGroup.add(tetherBeam);
+
+    const shipTag = createNameTag("Ankit (You) 🫡", "Space Cargo Collector", "#38bdf8", 1.8, 0.56);
+    shipTag.position.set(0, 1.9, 0);
+    shipGroup.add(shipTag);
+
+    scene.add(shipGroup);
+
+    // --- FLIGHT & CAPTURE LOGIC ---
+    const keys = { w: false, a: false, s: false, d: false, shift: false };
+    let starsCaptured = false;
+    let nebulaCaptured = false;
+    let moonCaptured = false;
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (keys.hasOwnProperty(k)) keys[k] = true;
+      if (k === 'shift') keys.shift = true;
+      if (k === 'e' || k === ' ') handleCaptureAction();
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (keys.hasOwnProperty(k)) keys[k] = false;
+      if (k === 'shift') keys.shift = false;
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('capture-toast');
+      t.innerText = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function fireBeamFlash() {
+      tetherBeam.visible = true;
+      setTimeout(() => { if (!moonCaptured) tetherBeam.visible = false; }, 600);
+    }
+
+    function captureWholeStars() {
+      if (starsCaptured) return;
+      starsCaptured = true;
+      fireBeamFlash();
+      starsTag.visible = false;
+      starRing.visible = false;
+
+      const st = document.getElementById('status-stars');
+      st.innerText = "PACKED (WHOLE) ✨";
+      st.className = "done";
+      showToast("✨ Whole Star Cluster Packed! Now fly ahead to the Cosmic Nebula!");
+    }
+
+    function captureWholeNebula() {
+      if (nebulaCaptured) return;
+      nebulaCaptured = true;
+      fireBeamFlash();
+      nebulaTag.visible = false;
+      nebulaRing.visible = false;
+
+      const nb = document.getElementById('status-nebula');
+      nb.innerText = "PACKED (WHOLEEEEE) 🌌";
+      nb.className = "done";
+      showToast("🌌 Whole Cosmic Nebula Packed! Now fly to The Moon for final extraction!");
+    }
+
+    function captureTheMoon() {
+      if (moonCaptured) return;
+      if (!starsCaptured) captureWholeStars();
+      if (!nebulaCaptured) captureWholeNebula();
+
+      moonCaptured = true;
+      tetherBeam.visible = true;
+      moonTag.visible = false;
+      document.getElementById('interact-prompt').style.display = 'none';
+
+      const mn = document.getElementById('status-moon');
+      mn.innerText = "PACKED 🌕";
+      mn.className = "done";
+      document.getElementById('hud-title').innerText = "All 3 Cosmic Wonders Packed! Ready for Mission 6 Truck Delivery!";
+
+      setTimeout(() => {
+        document.getElementById('reentry-modal').style.display = 'block';
+      }, 1200);
+    }
+
+    function handleCaptureAction() {
+      if (moonCaptured) {
+        window.location.href = "mission6.html";
+        return;
+      }
+      if (!starsCaptured && Math.abs(shipGroup.position.z - (-85)) < 32) {
+        captureWholeStars();
+        return;
+      }
+      if (!nebulaCaptured && Math.abs(shipGroup.position.z - (-175)) < 34) {
+        captureWholeNebula();
+        return;
+      }
+      const distToMoon = shipGroup.position.distanceTo(moonGroup.position) - 23;
+      if (!moonCaptured && distToMoon <= 52) {
+        captureTheMoon();
+      }
+    }
+
+    // --- MAIN SPACE FLIGHT LOOP ---
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.getElapsedTime();
+
+      moonSphere.rotation.y += 0.22 * delta;
+      wholeStarsGroup.rotation.z += 0.35 * delta;
+      wholeNebulaGroup.rotation.z -= 0.25 * delta;
+
+      if (!moonCaptured) {
+        const forwardSpeed = keys.shift ? 34.0 : 22.0;
+        const steerSpeed = 14.5;
+
+        shipGroup.position.z -= forwardSpeed * delta;
+
+        let targetRoll = 0, targetPitch = 0;
+        if (keys.a) { shipGroup.position.x -= steerSpeed * delta; targetRoll = 0.45; }
+        if (keys.d) { shipGroup.position.x += steerSpeed * delta; targetRoll = -0.45; }
+        if (keys.w) { shipGroup.position.y += steerSpeed * delta; targetPitch = 0.28; }
+        if (keys.s) { shipGroup.position.y -= steerSpeed * delta; targetPitch = -0.28; }
+
+        shipGroup.position.x = Math.max(-18, Math.min(18, shipGroup.position.x));
+        shipGroup.position.y = Math.max(-11, Math.min(11, shipGroup.position.y));
+
+        // Pause at each target until captured so player never misses them
+        if (!starsCaptured && shipGroup.position.z < -68) {
+          shipGroup.position.z = -68;
+        } else if (starsCaptured && !nebulaCaptured && shipGroup.position.z < -156) {
+          shipGroup.position.z = -156;
+        } else if (shipGroup.position.z < -222) {
+          shipGroup.position.z = -222;
+        }
+
+        shipGroup.rotation.z = THREE.MathUtils.lerp(shipGroup.rotation.z, targetRoll, 8 * delta);
+        shipGroup.rotation.x = THREE.MathUtils.lerp(shipGroup.rotation.x, targetPitch, 8 * delta);
+        flameCone.scale.set(1, 0.85 + Math.sin(elapsed * 30) * 0.25, 1);
+
+        if (!starsCaptured) {
+          const ds = Math.max(0, Math.floor(Math.abs(shipGroup.position.z - (-85)) - 17));
+          document.getElementById('status-stars').innerText = ds > 0 ? ds + ' km' : 'IN RANGE [Press E]';
+        }
+        if (!nebulaCaptured) {
+          const dn = Math.max(0, Math.floor(Math.abs(shipGroup.position.z - (-175)) - 19));
+          document.getElementById('status-nebula').innerText = dn > 0 ? dn + ' km' : 'IN RANGE [Press E]';
+        }
+        const dm = Math.max(0, Math.floor(shipGroup.position.distanceTo(moonGroup.position) - 23));
+        if (!moonCaptured) {
+          document.getElementById('status-moon').innerText = dm > 29 ? dm + ' km' : 'IN RANGE [Press E]';
+        }
+
+        const promptEl = document.getElementById('interact-prompt');
+        const promptTxt = document.getElementById('prompt-text');
+        if (!starsCaptured && Math.abs(shipGroup.position.z - (-85)) < 32) {
+          promptEl.style.display = 'block';
+          promptTxt.innerText = 'Capture The Whole Star Cluster! ✨';
+        } else if (!nebulaCaptured && Math.abs(shipGroup.position.z - (-175)) < 34) {
+          promptEl.style.display = 'block';
+          promptTxt.innerText = 'Capture The Whole Cosmic Nebula ("Wholeeeee")! 🌌';
+        } else if (dm <= 52) {
+          promptEl.style.display = 'block';
+          promptTxt.innerText = 'Fire Tether & Capture The Moon! 🌕';
+        } else {
+          promptEl.style.display = 'none';
+        }
+      } else {
+        moonGroup.position.z = THREE.MathUtils.lerp(moonGroup.position.z, shipGroup.position.z - 34, 2.5 * delta);
+        shipGroup.rotation.set(0, 0, 0);
+      }
+
+      // Orbit Captured Whole Stars & Whole Nebula beside your Rocket Ship!
+      if (starsCaptured) {
+        wholeStarsGroup.scale.lerp(new THREE.Vector3(0.14, 0.14, 0.14), 5 * delta);
+        wholeStarsGroup.position.set(
+          shipGroup.position.x - 2.6 + Math.cos(elapsed * 2.5) * 0.5,
+          shipGroup.position.y + 1.1 + Math.sin(elapsed * 2.5) * 0.5,
+          shipGroup.position.z - 1.5
+        );
+      }
+      if (nebulaCaptured) {
+        wholeNebulaGroup.scale.lerp(new THREE.Vector3(0.14, 0.14, 0.14), 5 * delta);
+        wholeNebulaGroup.position.set(
+          shipGroup.position.x + 2.6 + Math.sin(elapsed * 2.2) * 0.5,
+          shipGroup.position.y + 1.1 + Math.cos(elapsed * 2.2) * 0.5,
+          shipGroup.position.z - 1.5
+        );
+      }
+
+      camera.position.set(
+        shipGroup.position.x * 0.65,
+        shipGroup.position.y * 0.65 + 2.6,
+        shipGroup.position.z + 8.8
+      );
+      camera.lookAt(shipGroup.position.x, shipGroup.position.y + 0.5, shipGroup.position.z - 20);
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Moonshot - Mission 1: TechSence First Chat</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: 'Segoe UI', system-ui, sans-serif; }
+    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+
+    /* HUD */
+    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 10; }
+    .badge { display: inline-block; padding: 5px 12px; background: rgba(0, 240, 255, 0.2); border: 1px solid #00f0ff; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #00f0ff; margin-bottom: 8px; transition: 0.3s; }
+    .mission-title { font-size: 22px; font-weight: 800; }
+    .mission-desc { font-size: 13px; color: #cbd5e1; margin-top: 4px; max-width: 340px; line-height: 1.4; }
+
+    /* Navigation Bar */
+    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    .nav-link.active, .nav-link:hover { background: #0284c7; color: #fff; border-color: #38bdf8; }
+
+    /* Controls Guide */
+    #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 16px; border-radius: 8px; color: #94a3b8; font-size: 12px; pointer-events: none; z-index: 10; }
+    #controls-guide span { color: #38bdf8; font-weight: 700; }
+
+    /* Interact Prompt */
+    #interact-prompt { position: absolute; top: 62%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.92); border: 1px solid #38bdf8; padding: 10px 22px; border-radius: 25px; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 0 20px rgba(56, 189, 248, 0.45); display: none; z-index: 20; pointer-events: none; }
+    #interact-prompt kbd { background: #38bdf8; color: #0f172a; padding: 2px 7px; border-radius: 4px; font-weight: 800; margin-right: 6px; }
+
+    /* Interactive Conversation Modal */
+    .modal-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 92%; max-width: 500px; background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 18px; padding: 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(56, 189, 248, 0.15); color: #f8fafc; display: none; z-index: 30; backdrop-filter: blur(16px); }
+    .dialogue-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .npc-avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 22px; border: 2px solid #34d399; }
+    .npc-info h3 { font-size: 16px; font-weight: 700; color: #f8fafc; }
+    .npc-info p { font-size: 11px; color: #34d399; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .close-x { background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 4px 8px; }
+    .close-x:hover { color: #fff; }
+
+    /* Chat History Stream */
+    #chat-box { max-height: 270px; overflow-y: auto; padding-right: 6px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { padding: 11px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; max-width: 86%; animation: popIn 0.25s ease-out; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-utsav { background: #1e293b; color: #f1f5f9; border: 1px solid rgba(52, 211, 153, 0.3); border-bottom-left-radius: 3px; align-self: flex-start; }
+    .msg-you { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; border-bottom-right-radius: 3px; align-self: flex-end; }
+    .speaker-name { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; opacity: 0.85; }
+
+    /* Reply Options Area */
+    #reply-options { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px; }
+    .reply-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 2px; }
+    .reply-btn { background: rgba(2, 132, 199, 0.2); border: 1px solid #38bdf8; color: #f8fafc; padding: 11px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: space-between; }
+    .reply-btn:hover { background: #0284c7; color: #fff; box-shadow: 0 0 15px rgba(56, 189, 248, 0.35); }
+    .reply-btn span.arrow { color: #38bdf8; font-weight: 800; }
+    .reply-btn:hover span.arrow { color: #fff; }
+
+    .btn-next-mission { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px 18px; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; text-decoration: none; text-align: center; display: none; box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); transition: 0.2s; }
+    .btn-next-mission:hover { filter: brightness(1.1); }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud">
+    <div class="badge" id="hud-badge">Mission 1 of 5 &bull; TechSence Pre-Classes</div>
+    <div class="mission-title" id="hud-title">First Day at TechSence</div>
+    <div class="mission-desc" id="hud-desc">Walk up to your classmate Utsav in the computer lab and press [E] to chat with him.</div>
+  </div>
+
+  <div id="nav-bar">
+    <a href="mission1-v2.html" class="nav-link active">M1: Lab</a>
+    <a href="mission2.html" class="nav-link">M2: Courtyard</a>
+    <a href="mission3.html" class="nav-link">M3: Dashain Ride</a>
+  </div>
+
+  <div id="controls-guide">
+    <span>[W, A, S, D]</span> Move &bull; <span>[Shift]</span> Sprint &bull; <span>[Mouse Drag]</span> Look Around &bull; <span>[E]</span> Talk to Utsav
+  </div>
+
+  <div id="interact-prompt"><kbd>E</kbd> Talk to Utsav</div>
+
+  <!-- Interactive Chat Modal with Utsav -->
+  <div id="dialogue-modal" class="modal-card">
+    <div class="dialogue-header">
+      <div class="header-left">
+        <div class="npc-avatar">🕶️</div>
+        <div class="npc-info">
+          <h3>Utsav</h3>
+          <p id="utsav-subtitle">Classmate &bull; TechSence Pre-Classes</p>
+        </div>
+      </div>
+      <button class="close-x" onclick="closeDialogue()">&times;</button>
+    </div>
+
+    <!-- Conversation Stream -->
+    <div id="chat-box"></div>
+
+    <!-- Player Response Buttons -->
+    <div id="reply-options">
+      <div class="reply-label" id="reply-prompt-label">Choose your reply:</div>
+      <div id="buttons-container"></div>
+      <a href="mission2.html" class="btn-next-mission" id="btn-next">Mission 1 Complete! Go to Mission 2 (Courtyard) &rarr;</a>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060913);
+    scene.fog = new THREE.FogExp2(0x060913, 0.04);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+
+    scene.add(new THREE.AmbientLight(0x1e293b, 1.3));
+    const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+    dirLight.position.set(10, 20, 15);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // Floor & Grid
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 36),
+      new THREE.MeshStandardMaterial({ color: 0x0a0f1d, roughness: 0.25, metalness: 0.5 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    scene.add(new THREE.GridHelper(36, 18, 0x00f0ff, 0x1e293b));
+
+    // Lab Workstations
+    const deskMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
+    const screenMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+    function createWorkstation(x, z) {
+      const g = new THREE.Group();
+      const d = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.9, 1.4), deskMat);
+      d.position.y = 0.45;
+      g.add(d);
+      for (let i = -1; i <= 1; i += 2) {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.05), screenMat);
+        s.position.set(i * 0.9, 1.25, 0.1);
+        g.add(s);
+      }
+      g.position.set(x, 0, z);
+      scene.add(g);
+    }
+    createWorkstation(-4.5, -4);
+    createWorkstation(4.5, -4);
+    createWorkstation(-4.5, 2.5);
+    createWorkstation(4.5, 2.5);
+
+    // Characters
+    function makeCharacter(color) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.1, 16), new THREE.MeshStandardMaterial({ color }));
+      body.position.y = 0.95;
+      g.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+      head.position.y = 1.7;
+      g.add(head);
+      return g;
+    }
+
+    const playerGroup = makeCharacter(0x38bdf8);
+    playerGroup.position.set(0, 0, 8);
+    scene.add(playerGroup);
+
+    const utsavGroup = makeCharacter(0x10b981);
+    utsavGroup.position.set(0, 0, -4);
+    scene.add(utsavGroup);
+
+    const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true }));
+    beacon.position.y = 2.4;
+    utsavGroup.add(beacon);
+
+    // --- INTERACTIVE CONVERSATION STATE ---
+    let chatStep = 0;
+    let missionCompleted = false;
+    const chatBox = document.getElementById('chat-box');
+    const buttonsContainer = document.getElementById('buttons-container');
+
+    function appendMessage(sender, text) {
+      const div = document.createElement('div');
+      if (sender === 'utsav') {
+        div.className = 'msg msg-utsav';
+        div.innerHTML = `<span class="speaker-name" style="color:#34d399;">Utsav</span>${text}`;
+      } else {
+        div.className = 'msg msg-you';
+        div.innerHTML = `<span class="speaker-name" style="color:#e0f2fe;">You</span>${text}`;
+      }
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function setReplyButton(label, nextStepFn) {
+      buttonsContainer.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.className = 'reply-btn';
+      btn.innerHTML = `<span>"${label}"</span> <span class="arrow">&rarr;</span>`;
+      btn.onclick = nextStepFn;
+      buttonsContainer.appendChild(btn);
+    }
+
+    function openDialogue() {
+      document.getElementById('dialogue-modal').style.display = 'block';
+      document.getElementById('interact-prompt').style.display = 'none';
+
+      // Start conversation if it hasn't started yet
+      if (chatStep === 0) {
+        chatStep = 1;
+        appendMessage('utsav', "Yo bro! Welcome to TechSence pre-classes before university starts. This lab is packed! Which stream are you in?");
+        setReplyButton("I'm in Software Engineering! What about you?", step2_StreamReveal);
+      }
+    }
+
+    function step2_StreamReveal() {
+      appendMessage('you', "I'm in Software Engineering! What about you?");
+      setTimeout(() => {
+        document.getElementById('utsav-subtitle').innerText = "Cybersecurity • New Best Friend";
+        appendMessage('utsav', "No way! I'm from <b>Cybersecurity</b>! We are polar opposites in the courses we chose, yet we ended up right here in the same class.");
+        setReplyButton("Haha polar opposites! Looks like we're gonna be best friends in this class.", step3_BestFriends);
+      }, 300);
+    }
+
+    function step3_BestFriends() {
+      appendMessage('you', "Haha polar opposites! Looks like we're gonna be best friends in this class.");
+      setTimeout(() => {
+        appendMessage('utsav', "100% bro, best friends from day one! 🤝 Oh wait—speaking of best friends, my best friend <b>Pranjal</b> keeps randomly texting me saying: <i>'Find me a boyfriend, find me a boy!'</i>");
+        setReplyButton("Wait really? Who's Pranjal?", step4_GiveID);
+      }, 300);
+    }
+
+    function step4_GiveID() {
+      appendMessage('you', "Wait really? Who's Pranjal?");
+      setTimeout(() => {
+        appendMessage('utsav', "She's the coolest person ever—cute, total baddie, and super understanding. Since you're my best friend now, I'm giving you her ID! Go grab it in the courtyard and text her first!");
+        setReplyButton("Say less! Let me take her ID and text her first.", finishMission1);
+      }, 300);
+    }
+
+    function finishMission1() {
+      appendMessage('you', "Say less! Let me take her ID and text her first.");
+      missionCompleted = true;
+      buttonsContainer.innerHTML = '';
+      document.getElementById('reply-prompt-label').style.display = 'none';
+      document.getElementById('btn-next').style.display = 'block';
+
+      // Update HUD to reflect Mission 1 Completed
+      const badge = document.getElementById('hud-badge');
+      badge.innerText = "MISSION 1 COMPLETE";
+      badge.style.background = "rgba(16, 185, 129, 0.25)";
+      badge.style.borderColor = "#10b981";
+      badge.style.color = "#34d399";
+      document.getElementById('hud-title').innerText = "Best Friends & Pranjal's ID";
+      document.getElementById('hud-desc').innerText = "You and Utsav became best friends at TechSence! Proceed to Mission 2 to text Pranjal first.";
+    }
+
+    function closeDialogue() {
+      document.getElementById('dialogue-modal').style.display = 'none';
+    }
+
+    // --- CONTROLS & MOVEMENT ---
+    const keys = { w: false, a: false, s: false, d: false, shift: false };
+    let cameraAngle = { azimuth: 0, elevation: 0.35 };
+    const cameraDistance = 4.8;
+    let isDragging = false, prevMouse = { x: 0, y: 0 };
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (keys.hasOwnProperty(k)) keys[k] = true;
+      if (k === 'shift') keys.shift = true;
+      if (k === 'e' && playerGroup.position.distanceTo(utsavGroup.position) < 3.4) {
+        openDialogue();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (keys.hasOwnProperty(k)) keys[k] = false;
+      if (k === 'shift') keys.shift = false;
+    });
+    window.addEventListener('mousedown', (e) => { if (e.target === canvas) { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; } });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      cameraAngle.azimuth -= (e.clientX - prevMouse.x) * 0.005;
+      cameraAngle.elevation = Math.max(0.1, Math.min(Math.PI / 2.3, cameraAngle.elevation + (e.clientY - prevMouse.y) * 0.005));
+      prevMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      beacon.rotation.y += 1.8 * delta;
+
+      const moveSpeed = keys.shift ? 7.5 : 4.2;
+      const moveDir = new THREE.Vector3();
+      if (keys.w) moveDir.z -= 1;
+      if (keys.s) moveDir.z += 1;
+      if (keys.a) moveDir.x -= 1;
+      if (keys.d) moveDir.x += 1;
+
+      if (moveDir.lengthSq() > 0 && document.getElementById('dialogue-modal').style.display !== 'block') {
+        moveDir.normalize();
+        const forward = new THREE.Vector3(-Math.sin(cameraAngle.azimuth), 0, -Math.cos(cameraAngle.azimuth));
+        const right = new THREE.Vector3(-forward.z, 0, forward.x);
+        const motion = new THREE.Vector3().addScaledVector(forward, -moveDir.z).addScaledVector(right, moveDir.x).normalize();
+        playerGroup.position.addScaledVector(motion, moveSpeed * delta);
+        playerGroup.rotation.y = THREE.MathUtils.lerp(playerGroup.rotation.y, Math.atan2(motion.x, motion.z), 0.18);
+      }
+
+      const dist = playerGroup.position.distanceTo(utsavGroup.position);
+      document.getElementById('interact-prompt').style.display = (dist < 3.4 && document.getElementById('dialogue-modal').style.display !== 'block') ? 'block' : 'none';
+
+      camera.position.set(
+        playerGroup.position.x + cameraDistance * Math.sin(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation),
+        playerGroup.position.y + 1.2 + cameraDistance * Math.sin(cameraAngle.elevation),
+        playerGroup.position.z + cameraDistance * Math.cos(cameraAngle.azimuth) * Math.cos(cameraAngle.elevation)
+      );
+      camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.2, playerGroup.position.z);
+      renderer.render(scene, camera);
+
+
+      
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    animate();
+  </script>
+</body>
+</html>
