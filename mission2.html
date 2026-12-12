@@ -2,44 +2,107 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Project Moonshot - Mission 2: The First Text</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: 'Segoe UI', system-ui, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
     #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
 
     /* HUD */
-    #hud { position: absolute; top: 20px; left: 20px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 10; }
-    .badge { display: inline-block; padding: 5px 12px; background: rgba(236, 72, 153, 0.2); border: 1px solid #ec4899; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #f472b6; margin-bottom: 8px; }
-    .mission-title { font-size: 22px; font-weight: 800; }
-    .mission-desc { font-size: 13px; color: #cbd5e1; margin-top: 4px; max-width: 360px; line-height: 1.4; }
+    #hud { position: absolute; top: 16px; left: 16px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 10; max-width: calc(100% - 32px); }
+    .badge { display: inline-block; padding: 4px 10px; background: rgba(236, 72, 153, 0.2); border: 1px solid #ec4899; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #f472b6; margin-bottom: 6px; }
+    .mission-title { font-size: 20px; font-weight: 800; }
+    .mission-desc { font-size: 12px; color: #cbd5e1; margin-top: 4px; max-width: 360px; line-height: 1.35; }
 
     /* Navigation Bar */
-    #nav-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; z-index: 25; }
-    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
+    #nav-bar { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; z-index: 25; flex-wrap: wrap; justify-content: flex-end; }
+    .nav-link { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); color: #cbd5e1; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; transition: 0.2s; }
     .nav-link.active, .nav-link:hover { background: #db2777; color: #fff; border-color: #f472b6; }
 
-    /* Controls Guide */
+    /* Desktop Controls Guide */
     #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 16px; border-radius: 8px; color: #94a3b8; font-size: 12px; pointer-events: none; z-index: 10; }
     #controls-guide span { color: #f472b6; font-weight: 700; }
 
-    /* Smartphone DM Modal */
-    .modal-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 390px; background: rgba(15, 23, 42, 0.96); border: 1px solid #ec4899; border-radius: 18px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(236, 72, 153, 0.25); color: #f8fafc; display: none; z-index: 30; backdrop-filter: blur(16px); }
-    .dialogue-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-    .npc-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #db2777, #f472b6); display: flex; align-items: center; justify-content: center; font-size: 20px; border: 2px solid #f472b6; }
-    .npc-info h3 { font-size: 16px; font-weight: 700; }
-    .npc-info p { font-size: 11px; color: #f472b6; text-transform: uppercase; letter-spacing: 1px; }
+    /* Mobile Touch Controls */
+    #joystick-zone {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      width: 120px;
+      height: 120px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(236, 72, 153, 0.4);
+      border-radius: 50%;
+      display: none;
+      z-index: 20;
+      backdrop-filter: blur(4px);
+    }
+    #joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      background: radial-gradient(circle, #f472b6, #db2777);
+      border: 2px solid #fbcfe8;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 15px rgba(236, 72, 153, 0.6);
+      pointer-events: none;
+    }
 
-    .sys-note { font-size: 11px; color: #94a3b8; text-align: center; margin-bottom: 12px; font-style: italic; }
-    .chat-bubble { padding: 10px 14px; border-radius: 14px; font-size: 13px; line-height: 1.45; margin-bottom: 10px; max-width: 86%; }
+    #jump-btn {
+      position: absolute;
+      bottom: 34px;
+      right: 24px;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.85), rgba(190, 24, 93, 0.9));
+      border: 2px solid #f9a8d4;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 22px rgba(236, 72, 153, 0.55);
+      z-index: 22;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    #jump-btn:active { transform: scale(0.92); background: #db2777; }
+
+    /* Smartphone DM Modal */
+    .modal-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 92%; max-width: 390px; max-height: 85vh; display: none; flex-direction: column; background: rgba(15, 23, 42, 0.97); border: 1px solid #ec4899; border-radius: 18px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(236, 72, 153, 0.25); color: #f8fafc; z-index: 30; backdrop-filter: blur(16px); touch-action: auto; }
+    .dialogue-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); flex-shrink: 0; }
+    .npc-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #db2777, #f472b6); display: flex; align-items: center; justify-content: center; font-size: 20px; border: 2px solid #f472b6; }
+    .npc-info h3 { font-size: 15px; font-weight: 700; }
+    .npc-info p { font-size: 10px; color: #f472b6; text-transform: uppercase; letter-spacing: 0.8px; }
+
+    .sys-note { font-size: 11px; color: #94a3b8; text-align: center; margin-bottom: 10px; font-style: italic; flex-shrink: 0; }
+    #chat-stream { overflow-y: auto; padding-right: 4px; flex: 1; max-height: 44vh; touch-action: pan-y; }
+    .chat-bubble { padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.45; margin-bottom: 10px; max-width: 88%; }
     .chat-you { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; margin-left: auto; border-bottom-right-radius: 2px; }
     .chat-them { background: #1e293b; color: #f8fafc; border-bottom-left-radius: 2px; border: 1px solid rgba(236, 72, 153, 0.35); }
     .sender-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px; display: block; opacity: 0.85; }
 
-    .modal-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
-    .btn-action { background: #db2777; color: #fff; border: none; padding: 11px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; width: 100%; text-align: center; }
-    .btn-action:hover { background: #be185d; }
+    .modal-actions { display: flex; justify-content: flex-end; margin-top: 12px; flex-shrink: 0; }
+    .btn-action { background: #db2777; color: #fff; border: none; padding: 12px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; width: 100%; text-align: center; }
+    .btn-action:hover, .btn-action:active { background: #be185d; }
+
+    /* Mobile Responsive Adjustments */
+    @media (max-width: 768px) {
+      #hud { top: 54px; left: 14px; }
+      .mission-title { font-size: 17px; }
+      .mission-desc { font-size: 11.5px; max-width: 290px; }
+      #nav-bar { top: 12px; right: 12px; left: 12px; justify-content: flex-start; }
+      #controls-guide { display: none; }
+      #joystick-zone { display: block; }
+      #jump-btn { display: flex; }
+    }
   </style>
 </head>
 <body>
@@ -49,7 +112,7 @@
   <div id="hud">
     <div class="badge">Mission 2 of 5 &bull; Campus Courtyard</div>
     <div class="mission-title">The Wingman's Drop</div>
-    <div class="mission-desc">Parkour up the courtyard benches &amp; crates using [Spacebar] to grab Pranjal's ID on the roof and text her first!</div>
+    <div class="mission-desc">Parkour up the courtyard benches &amp; crates to grab Pranjal's ID on the roof and text her first!</div>
   </div>
 
   <div id="nav-bar">
@@ -61,6 +124,12 @@
   <div id="controls-guide">
     <span>[W, A, S, D]</span> Move &bull; <span>[Spacebar]</span> Jump Up Platforms &bull; <span>[Shift]</span> Sprint &bull; <span>[Mouse Drag]</span> Orbit
   </div>
+
+  <!-- Mobile Controls -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+  <button id="jump-btn" type="button" aria-label="Jump">JUMP</button>
 
   <!-- Smartphone Modal: YOU TEXT HER FIRST -->
   <div id="phone-modal" class="modal-card">
@@ -193,12 +262,113 @@
     const cameraDistance = 5.4;
     let isDragging = false, prevMouse = { x: 0, y: 0 };
 
-    window.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if (k === ' ' && isGrounded) {
+    function triggerJump() {
+      if (isGrounded && !idCollected) {
         velocityY = 9.0;
         isGrounded = false;
       }
+    }
+
+    // Mobile Jump Button
+    const jumpBtn = document.getElementById('jump-btn');
+    jumpBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      triggerJump();
+    }, { passive: false });
+    jumpBtn.addEventListener('click', triggerJump);
+
+    // Virtual Joystick State
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyActive = false, joyTouchId = null;
+    let joyInput = { x: 0, z: 0, power: 0 };
+
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const touch = e.changedTouches[0];
+      joyTouchId = touch.identifier;
+      joyActive = true;
+      updateJoystick(touch.clientX, touch.clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+        }
+      }
+    }, { passive: false });
+
+    function resetJoystick(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          joyActive = false;
+          joyTouchId = null;
+          joyInput = { x: 0, z: 0, power: 0 };
+          joyKnob.style.transform = `translate(-50%, -50%)`;
+        }
+      }
+    }
+    joyZone.addEventListener('touchend', resetJoystick);
+    joyZone.addEventListener('touchcancel', resetJoystick);
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width / 2 - 20;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance > maxRadius) {
+        dx = (dx / distance) * maxRadius;
+        dy = (dy / distance) * maxRadius;
+      }
+
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joyInput.x = dx / maxRadius;
+      joyInput.z = dy / maxRadius;
+      joyInput.power = Math.min(distance / maxRadius, 1);
+    }
+
+    // Touch Camera Look on Canvas
+    let camTouchId = null, prevTouch = { x: 0, y: 0 };
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.changedTouches.length > 0 && camTouchId === null) {
+        const touch = e.changedTouches[0];
+        camTouchId = touch.identifier;
+        prevTouch = { x: touch.clientX, y: touch.clientY };
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const touch = e.changedTouches[i];
+        if (touch.identifier === camTouchId) {
+          cameraAngle.azimuth -= (touch.clientX - prevTouch.x) * 0.007;
+          cameraAngle.elevation = Math.max(0.1, Math.min(Math.PI / 2.3, cameraAngle.elevation + (touch.clientY - prevTouch.y) * 0.007));
+          prevTouch = { x: touch.clientX, y: touch.clientY };
+        }
+      }
+    }, { passive: true });
+
+    function endCamTouch(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === camTouchId) {
+          camTouchId = null;
+        }
+      }
+    }
+    canvas.addEventListener('touchend', endCamTouch);
+    canvas.addEventListener('touchcancel', endCamTouch);
+
+    // Keyboard & Mouse
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === ' ') triggerJump();
       if (keys.hasOwnProperty(k)) keys[k] = true;
       if (k === 'shift') keys.shift = true;
     });
@@ -223,14 +393,21 @@
 
       if (idTokenGroup.visible) idTokenGroup.rotation.y += 2.2 * delta;
 
-      const moveSpeed = keys.shift ? 8.0 : 4.6;
+      const isSprinting = keys.shift || joyInput.power > 0.82;
+      const moveSpeed = isSprinting ? 8.0 : 4.6;
       const moveDir = new THREE.Vector3();
+
       if (keys.w) moveDir.z -= 1;
       if (keys.s) moveDir.z += 1;
       if (keys.a) moveDir.x -= 1;
       if (keys.d) moveDir.x += 1;
 
-      if (moveDir.lengthSq() > 0 && !idCollected) {
+      if (joyActive) {
+        moveDir.x += joyInput.x;
+        moveDir.z += joyInput.z;
+      }
+
+      if (moveDir.lengthSq() > 0.01 && !idCollected) {
         moveDir.normalize();
         const forward = new THREE.Vector3(-Math.sin(cameraAngle.azimuth), 0, -Math.cos(cameraAngle.azimuth));
         const right = new THREE.Vector3(-forward.z, 0, forward.x);
@@ -265,7 +442,7 @@
       if (!idCollected && playerGroup.position.distanceTo(idTokenGroup.position) < 2.1) {
         idCollected = true;
         idTokenGroup.visible = false;
-        document.getElementById('phone-modal').style.display = 'block';
+        document.getElementById('phone-modal').style.display = 'flex';
       }
 
       camera.position.set(
