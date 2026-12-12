@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Project Moonshot - Mission 3: Tent Pickup & Burger House (Beautified)</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #070d1f; font-family: 'Segoe UI', system-ui, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #070d1f; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
     #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
 
     /* HUD */
@@ -21,7 +21,7 @@
     .nav-link.active, .nav-link:hover { background: #d97706; color: #fff; border-color: #fbbf24; }
 
     /* Soaked Meter & Waypoint Tracker */
-    #stats-panel { position: absolute; top: 130px; left: 20px; width: 265px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 12px; padding: 11px 14px; z-index: 15; backdrop-filter: blur(10px); box-shadow: 0 8px 25px rgba(0,0,0,0.5); }
+    #stats-panel { position: absolute; top: 130px; left: 20px; width: 265px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 12px; padding: 11px 14px; z-index: 15; backdrop-filter: blur(10px); box-shadow: 0 8px 25px rgba(0,0,0,0.5); pointer-events: none; }
     .soaked-label { font-size: 11px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; margin-bottom: 6px; }
     .soaked-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
     #soaked-bar-fill { width: 15%; height: 100%; background: linear-gradient(90deg, #00f0ff, #38bdf8, #818cf8); transition: width 0.2s; }
@@ -31,8 +31,98 @@
     #pickup-toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: rgba(16, 185, 129, 0.95); border: 1px solid #6ee7b7; color: #fff; padding: 10px 24px; border-radius: 30px; font-size: 13.5px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 20px rgba(16, 185, 129, 0.4); display: none; z-index: 25; pointer-events: none; }
 
     /* Controls Guide */
-    #controls-guide { position: absolute; bottom: 20px; left: 20px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 10px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; }
+    #controls-guide { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); padding: 9px 16px; border-radius: 8px; color: #cbd5e1; font-size: 12px; pointer-events: none; z-index: 10; white-space: nowrap; }
     #controls-guide span { color: #fde047; font-weight: 700; }
+
+    /* Virtual Joystick */
+    #joystick-zone {
+      position: absolute;
+      bottom: 28px;
+      left: 28px;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 18px rgba(56, 189, 248, 0.2);
+      backdrop-filter: blur(8px);
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+    }
+    #joystick-zone:active { cursor: grabbing; }
+    #joystick-zone::before {
+      content: '';
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1px dashed rgba(56, 189, 248, 0.3);
+      pointer-events: none;
+    }
+    #joystick-knob {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 4px 15px rgba(2, 132, 199, 0.75);
+      transform: translate(0px, 0px);
+      transition: transform 0.08s ease-out;
+      pointer-events: none;
+    }
+    #joystick-knob.dragging {
+      transition: none;
+      background: radial-gradient(circle at 35% 35%, #fde047, #d97706);
+      border-color: #fef08a;
+      box-shadow: 0 4px 18px rgba(251, 191, 36, 0.85);
+    }
+
+    /* Mobile / Touch Action & Turbo Buttons */
+    #touch-actions {
+      position: absolute;
+      bottom: 34px;
+      right: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 22;
+    }
+    .touch-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      color: #fde047;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: #d97706;
+      color: #fff;
+      transform: scale(0.94);
+    }
+    #btn-action {
+      border-color: #34d399;
+      color: #6ee7b7;
+      display: none;
+    }
+    #btn-action:active {
+      background: #059669;
+      color: #fff;
+    }
 
     /* Interact Prompt */
     #interact-prompt { position: absolute; top: 68%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); border: 1.5px solid #fde047; padding: 11px 24px; border-radius: 25px; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 0 25px rgba(251, 191, 36, 0.6); display: none; z-index: 20; pointer-events: none; }
@@ -49,6 +139,13 @@
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
     .btn-action { background: linear-gradient(135deg, #ea580c, #d97706); color: #fff; border: none; padding: 11px 20px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
     .btn-action:hover { filter: brightness(1.1); }
+
+    @media (max-width: 768px) {
+      #controls-guide { display: none; }
+      #joystick-zone { width: 115px; height: 115px; bottom: 20px; left: 20px; }
+      #joystick-knob { width: 46px; height: 46px; }
+      #touch-actions { bottom: 20px; right: 20px; }
+    }
   </style>
 </head>
 <body>
@@ -83,8 +180,19 @@
 
   <div id="pickup-toast">🕶️ Utsav hopped on the backseat! Now ride to Burger House! 🍔</div>
 
+  <!-- On-Screen Virtual Joystick -->
+  <div id="joystick-zone" title="Drag to Steer & Accelerate">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Touch Turbo & Action Buttons -->
+  <div id="touch-actions">
+    <button id="btn-action" class="touch-btn" onclick="handleAction()">Action<br>[E]</button>
+    <button id="btn-turbo" class="touch-btn">Turbo<br>⚡</button>
+  </div>
+
   <div id="controls-guide">
-    <span>[W / S]</span> Accelerate / Brake &bull; <span>[A / D]</span> Steer &amp; Lean &bull; <span>[Shift]</span> Turbo &bull; <span>[E]</span> Action / Pickup
+    <span>Joystick / [W A S D]</span> Ride &amp; Steer &bull; <span>[Shift]</span> Turbo &bull; <span>[E]</span> Action
   </div>
 
   <div id="interact-prompt"><kbd>E</kbd> <span id="prompt-text">Pick Up Utsav</span></div>
@@ -124,7 +232,6 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     // --- BRIGHTENED ATMOSPHERIC NIGHT LIGHTING ---
-    // Hemisphere light gives rich sky-blue top light and warm city bounce light from below
     const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x1e293b, 1.35);
     scene.add(hemiLight);
 
@@ -139,7 +246,6 @@
       c.height = 256;
       const ctx = c.getContext('2d');
 
-      // Vibrant reflective water gradient
       const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 124);
       g.addColorStop(0.0, 'rgba(186, 230, 253, 0.92)');
       g.addColorStop(0.35, 'rgba(56, 189, 248, 0.82)');
@@ -150,7 +256,6 @@
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 256);
 
-      // Shimmering concentric ripple rings inside puddle
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.lineWidth = 2.5;
       [28, 58, 88].forEach(r => {
@@ -171,7 +276,6 @@
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, 512, 512);
 
-      // Add subtle wet sheen streaks across the asphalt
       for (let i = 0; i < 180; i++) {
         ctx.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.07)' : 'rgba(255, 255, 255, 0.04)';
         const x = Math.random() * 512;
@@ -251,7 +355,7 @@
         map: createWetRoadTexture(),
         color: 0x1e293b,
         roughness: 0.25,
-        metalness: 0.15 // Low metalness so real-time lights brighten the road instead of turning black!
+        metalness: 0.15
       })
     );
     roadMesh.rotation.x = -Math.PI / 2;
@@ -275,7 +379,6 @@
     const rippleMeshes = [];
 
     for (let z = -8; z > -228; z -= 14) {
-      // Glowing Road Center Line
       const stripe = new THREE.Mesh(
         new THREE.PlaneGeometry(0.4, 5.5),
         new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
@@ -284,7 +387,6 @@
       stripe.position.set(0, 0.02, z);
       scene.add(stripe);
 
-      // Clearly Visible, Shimmering Water Puddle on the Road
       const px = (Math.sin(z * 0.5) > 0 ? 1 : -1) * (3.2 + (Math.abs(z) % 3));
       const puddleRadius = 2.4 + (Math.abs(z) % 2) * 0.45;
       const puddle = new THREE.Mesh(
@@ -301,7 +403,6 @@
       scene.add(puddle);
       puddles.push(puddle.position);
 
-      // Animated Expanding Raindrop Ripple Ring on top of each Puddle
       const rippleRing = new THREE.Mesh(
         new THREE.RingGeometry(0.2, 0.32, 24),
         new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.8, side: THREE.DoubleSide })
@@ -312,7 +413,6 @@
       scene.add(rippleRing);
       rippleMeshes.push(rippleRing);
 
-      // Secondary smaller wet puddle on opposite lane
       const puddleSmall = new THREE.Mesh(
         new THREE.CircleGeometry(1.35, 20),
         new THREE.MeshBasicMaterial({ map: puddleTex, transparent: true, opacity: 0.65, depthWrite: false })
@@ -321,7 +421,6 @@
       puddleSmall.position.set(-px * 0.85, 0.028, z + 2);
       scene.add(puddleSmall);
 
-      // Street Poles & Glowing Street Lamps
       const poleL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 6.5), curbMat);
       poleL.position.set(-10.6, 3.25, z);
       scene.add(poleL);
@@ -329,7 +428,6 @@
       poleR.position.set(10.6, 3.25, z);
       scene.add(poleR);
 
-      // Glowing Warm Lantern Bulbs at top of poles
       const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
       const bulbL = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), bulbMat);
       bulbL.position.set(-9.8, 6.3, z);
@@ -338,14 +436,12 @@
       bulbR.position.set(9.8, 6.3, z);
       scene.add(bulbR);
 
-      // Add real PointLights along the street so the road & water puddles shine!
       if (Math.abs(z) % 28 === 8) {
         const streetLight = new THREE.PointLight(0x38bdf8, 2.2, 28, 1.5);
         streetLight.position.set(0, 6.0, z);
         scene.add(streetLight);
       }
 
-      // Dashain Marigold & Red Festive Garland with Hanging Fairy Lights
       const garland = new THREE.Mesh(
         new THREE.BoxGeometry(21.2, 0.2, 0.2),
         new THREE.MeshBasicMaterial({ color: z % 28 === 0 ? 0xfbbf24 : 0xf43f5e })
@@ -353,7 +449,6 @@
       garland.position.set(0, 6.1, z);
       scene.add(garland);
 
-      // Low-Poly Kathmandu Background Buildings with Glowing Windows
       if (Math.abs(z) % 28 === 0) {
         const bHeight = 10 + (Math.abs(z) % 8);
         const bMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
@@ -365,7 +460,6 @@
         bRight.position.set(18, bHeight / 2, z);
         scene.add(bRight);
 
-        // Glowing Neon Window strip on buildings
         const winColor = (Math.abs(z) % 56 === 0) ? 0x38bdf8 : 0xfbbf24;
         const winL = new THREE.Mesh(new THREE.PlaneGeometry(0.8, bHeight - 3), new THREE.MeshBasicMaterial({ color: winColor }));
         winL.rotation.y = Math.PI / 2;
@@ -485,7 +579,6 @@
     headCowl.position.set(0, 1.22, -0.98);
     bikeTiltGroup.add(headCowl);
 
-    // 1. Bright Glowing LED Headlight Flare Sprite
     const flareSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: flareTex,
@@ -499,7 +592,6 @@
     flareSprite.position.set(0, 1.22, -1.22);
     bikeTiltGroup.add(flareSprite);
 
-    // 2. Crisp, Bright Ground Headlight Beam Projection (Lights up road & puddles!)
     const groundBeamMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(11.0, 26.0),
       new THREE.MeshBasicMaterial({
@@ -514,7 +606,6 @@
     groundBeamMesh.position.set(0, 0.045, -14.0);
     bikeGroup.add(groundBeamMesh);
 
-    // 3. Powerful Real-Time SpotLight + Forward Fill Light
     const headlight = new THREE.SpotLight(0xe0f2fe, 7.5, 65, Math.PI / 3.0, 0.85, 1.2);
     headlight.position.set(0, 1.35, -1.15);
     headlight.target.position.set(0, 0, -22);
@@ -529,7 +620,7 @@
     scene.add(bikeGroup);
 
     // --- RIDERS ---
-    const playerGroup = makeCharacter(0x38bdf8); // Blue jacket (You)
+    const playerGroup = makeCharacter(0x38bdf8);
     const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.52);
     const armMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
     const armL = new THREE.Mesh(armGeo, armMat);
@@ -540,8 +631,7 @@
     playerGroup.add(armR);
     scene.add(playerGroup);
 
-    // Utsav waiting under the Dashain Fest Tent at Z = -95
-    const utsavGroup = makeCharacter(0x10b981); // Green jacket (Utsav)
+    const utsavGroup = makeCharacter(0x10b981);
     utsavGroup.position.set(-3.2, 0, -95);
     utsavGroup.rotation.y = 0.5;
     scene.add(utsavGroup);
@@ -615,12 +705,11 @@
     burgerHouseGroup.position.set(0, 0, -215);
     scene.add(burgerHouseGroup);
 
-    // Pranjal & Her Friend waiting outside Burger House (Z = -208.5)
-    const pranjalNpc = makeCharacter(0xec4899); // Pink outfit (Pranjal)
+    const pranjalNpc = makeCharacter(0xec4899);
     pranjalNpc.position.set(-1.1, 0, -208.5);
     scene.add(pranjalNpc);
 
-    const friendNpc = makeCharacter(0xa855f7); // Purple outfit (Pranjal's Friend)
+    const friendNpc = makeCharacter(0xa855f7);
     friendNpc.position.set(1.1, 0, -208.5);
     scene.add(friendNpc);
 
@@ -647,7 +736,7 @@
     );
     scene.add(rainLines);
 
-    // --- MISSION STATE & BIKE PHYSICS ---
+    // --- MISSION STATE, JOYSTICK & BIKE PHYSICS ---
     let utsavPickedUp = false;
     let soakedLevel = 15;
     let bikeSpeed = 0;
@@ -655,6 +744,91 @@
     let currentLean = 0;
 
     const keys = { w: false, a: false, s: false, d: false, shift: false };
+    let touchTurbo = false;
+
+    // Virtual Joystick State (-1 to 1)
+    const joyInput = { x: 0, y: 0 };
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    let joyPointerId = null;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width * 0.36;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance > maxRadius) {
+        dx = (dx / distance) * maxRadius;
+        dy = (dy / distance) * maxRadius;
+      }
+
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+      // Apply a small deadzone for stability
+      const normX = dx / maxRadius;
+      const normY = dy / maxRadius;
+      joyInput.x = Math.abs(normX) < 0.08 ? 0 : normX;
+      joyInput.y = Math.abs(normY) < 0.08 ? 0 : normY;
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyInput.x = 0;
+      joyInput.y = 0;
+      joystickKnob.classList.remove('dragging');
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joystickZone.setPointerCapture(e.pointerId);
+      joystickKnob.classList.add('dragging');
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        updateJoystick(e.clientX, e.clientY);
+      }
+    });
+
+    joystickZone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        resetJoystick();
+      }
+    });
+
+    joystickZone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === joyPointerId) {
+        resetJoystick();
+      }
+    });
+
+    // Touch Turbo Button
+    const btnTurbo = document.getElementById('btn-turbo');
+    btnTurbo.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      touchTurbo = true;
+      btnTurbo.classList.add('active');
+    });
+    const releaseTurbo = (e) => {
+      e.stopPropagation();
+      touchTurbo = false;
+      btnTurbo.classList.remove('active');
+    };
+    btnTurbo.addEventListener('pointerup', releaseTurbo);
+    btnTurbo.addEventListener('pointerleave', releaseTurbo);
+    btnTurbo.addEventListener('pointercancel', releaseTurbo);
+
+    // Camera Orbit Controls
     let cameraAngle = { azimuth: 0, elevation: 0.32 };
     let cameraDistance = 6.8;
     let isDragging = false, prevMouse = { x: 0, y: 0 };
@@ -707,7 +881,7 @@
       }
     }
 
-     function completeMission3() {
+    function completeMission3() {
       document.getElementById('burger-modal').style.display = 'none';
       window.location.href = "mission4.html";
     }
@@ -764,13 +938,19 @@
         document.getElementById('waypoint-dist').innerText = dBurger > 0 ? dBurger + 'm ahead' : 'Arrived! Press [E]';
       }
 
-      // 3. Motorcycle Driving & Leaning Physics
+      // 3. Motorcycle Driving & Leaning Physics (Keyboard + Joystick Combined)
       if (document.getElementById('burger-modal').style.display !== 'block') {
-        const maxSpeed = keys.shift ? 28.0 : 19.0;
-        if (keys.w) {
-          bikeSpeed = THREE.MathUtils.lerp(bikeSpeed, maxSpeed, 3.5 * delta);
-        } else if (keys.s) {
-          bikeSpeed = THREE.MathUtils.lerp(bikeSpeed, -7.0, 4.0 * delta);
+        const isTurbo = keys.shift || touchTurbo;
+        const maxSpeed = isTurbo ? 28.0 : 19.0;
+
+        // Combine keyboard throttle/brake with vertical joystick axis (-joyInput.y is up/forward)
+        const throttleInput = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - joyInput.y;
+        const clampedThrottle = Math.max(-1, Math.min(1, throttleInput));
+
+        if (clampedThrottle > 0.05) {
+          bikeSpeed = THREE.MathUtils.lerp(bikeSpeed, maxSpeed * clampedThrottle, 3.5 * delta);
+        } else if (clampedThrottle < -0.05) {
+          bikeSpeed = THREE.MathUtils.lerp(bikeSpeed, 7.0 * clampedThrottle, 4.0 * delta);
         } else {
           bikeSpeed = THREE.MathUtils.lerp(bikeSpeed, 0, 2.5 * delta);
         }
@@ -781,18 +961,17 @@
           }
         }
 
+        // Combine keyboard steering with horizontal joystick axis (-joyInput.x turns left when dragged left)
+        const steerInput = (keys.a ? 1 : 0) - (keys.d ? 1 : 0) - joyInput.x;
+        const clampedSteer = Math.max(-1, Math.min(1, steerInput));
+
         let targetLean = 0;
-        if (Math.abs(bikeSpeed) > 0.5) {
+        if (Math.abs(bikeSpeed) > 0.5 && Math.abs(clampedSteer) > 0.01) {
           const steerDir = bikeSpeed >= 0 ? 1 : -1;
-          if (keys.a) {
-            bikeHeading += 1.65 * delta * steerDir;
-            targetLean = 0.28 * steerDir;
-          }
-          if (keys.d) {
-            bikeHeading -= 1.65 * delta * steerDir;
-            targetLean = -0.28 * steerDir;
-          }
+          bikeHeading += 1.65 * clampedSteer * delta * steerDir;
+          targetLean = 0.28 * clampedSteer * steerDir;
         }
+
         currentLean = THREE.MathUtils.lerp(currentLean, targetLean, 8.0 * delta);
         bikeTiltGroup.rotation.z = currentLean;
 
@@ -827,17 +1006,24 @@
         }
       }
 
-      // 4. Context-Sensitive Prompts
+      // 4. Context-Sensitive Prompts & Touch Action Button Visibility
       const promptEl = document.getElementById('interact-prompt');
       const promptTxt = document.getElementById('prompt-text');
+      const actionBtn = document.getElementById('btn-action');
+
       if (!utsavPickedUp && bikeGroup.position.distanceTo(utsavGroup.position) < 8.5) {
         promptEl.style.display = 'block';
         promptTxt.innerText = 'Pick Up Utsav from Dashain Tent (Hop on Backseat)';
+        actionBtn.style.display = 'flex';
+        actionBtn.innerHTML = 'Pickup<br>[E]';
       } else if (utsavPickedUp && bikeGroup.position.distanceTo(pranjalNpc.position) < 10.0) {
         promptEl.style.display = 'block';
         promptTxt.innerText = 'Meet Pranjal & Her Friend at Burger House 🍔';
+        actionBtn.style.display = 'flex';
+        actionBtn.innerHTML = 'Enter<br>[E]';
       } else {
         promptEl.style.display = 'none';
+        actionBtn.style.display = 'none';
       }
 
       // 5. Third-Person Camera Update
@@ -858,4 +1044,4 @@
     animate();
   </script>
 </body>
-</html> 
+</html>
